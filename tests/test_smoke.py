@@ -1,4 +1,4 @@
-"""LanDeck 接口与 WebSocket 冒烟测试（不触发真实键鼠动作）。"""
+"""LanDeck v1.1 接口、免重扫 Token 认证、429 限流与静态资源冒烟测试（不触发真实键鼠动作）。"""
 
 from __future__ import annotations
 
@@ -24,8 +24,13 @@ def find_free_port() -> int:
 NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def request_json(url: str, headers: dict[str, str] | None = None, data: bytes | None = None):
-    req = urllib.request.Request(url, headers=headers or {}, data=data)
+def request_json(
+    url: str,
+    headers: dict[str, str] | None = None,
+    data: bytes | None = None,
+    method: str | None = None,
+):
+    req = urllib.request.Request(url, headers=headers or {}, data=data, method=method)
     with NO_PROXY_OPENER.open(req, timeout=5) as resp:
         return resp.status, json.loads(resp.read().decode("utf-8"))
 
@@ -37,9 +42,10 @@ def main() -> None:
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
 
+    sys.path.insert(0, str(ROOT))
+    from server.updater import APP_VERSION
+
     if use_exe:
-        sys.path.insert(0, str(ROOT))
-        from server.updater import APP_VERSION
         exe_path = ROOT / "dist" / f"LanDeck-v{APP_VERSION}.exe"
         cmd = [
             str(exe_path),
@@ -82,7 +88,6 @@ def main() -> None:
     )
     try:
         base = f"http://127.0.0.1:{port}"
-        # Wait for server startup
         for _ in range(40):
             if proc.poll() is not None:
                 out, err = proc.communicate(timeout=2)
@@ -98,45 +103,109 @@ def main() -> None:
             out, err = proc.communicate(timeout=3)
             raise RuntimeError(f"Server failed to respond:\nSTDOUT:\n{out}\nSTDERR:\n{err}")
 
+        assert health["version"] == APP_VERSION, f"Expected v{APP_VERSION}, got {health['version']}"
+        assert health.get("mdns_host", "").endswith(".local")
         print("[PASS] /api/health ->", health)
 
-        # Verify PIN enforcement
+        # 1. Verify unauthorized access returns 401
         try:
             request_json(f"{base}/api/config")
-            raise AssertionError("Expected 401 without PIN")
+            raise AssertionError("Expected 401 without credentials")
         except urllib.error.HTTPError as e:
             assert e.code == 401, f"Expected 401, got {e.code}"
-            print("[PASS] /api/config without PIN -> 401 Unauthorized")
+            print("[PASS] /api/config without credentials -> 401 Unauthorized")
 
-        # Verify authorized config
-        status, cfg = request_json(f"{base}/api/config", headers={"X-LanDeck-Pin": pin})
-        assert status == 200 and len(cfg["categories"]) == 4
-        print(f"[PASS] /api/config with PIN -> {len(cfg['categories'])} categories, host={cfg['hostname']}")
+        # 2. Verify PIN-to-Token pairing flow (POST /api/auth/pair)
+        status, paired = request_json(
+            f"{base}/api/auth/pair",
+            headers={"Content-Type": "application/json"},
+            data=json.dumps({"pin": pin, "device_name": "SmokeTest iPhone"}).encode("utf-8"),
+        )
+        assert status == 200 and paired["ok"] is True and len(paired["token"]) >= 32
+        token = paired["token"]
+        device_id = paired["device_id"]
+        print(f"[PASS] /api/auth/pair -> issued token for {device_id}")
 
-        # Verify static pages
-        for path in ("/", "/pair", "/manifest.json", "/static/app.js", "/static/style.css"):
+        # 3. Verify token-authenticated /api/config & 32+ actions
+        status, cfg = request_json(f"{base}/api/config", headers={"X-LanDeck-Token": token})
+        total_btns = sum(len(c.get("buttons", [])) for c in cfg["categories"])
+        assert status == 200 and cfg["auth_mode"] == "token" and len(cfg["categories"]) == 4 and total_btns >= 32
+        print(f"[PASS] /api/config with Token -> auth_mode=token, buttons={total_btns}, mdns={cfg['mdns_host']}")
+
+        # 3b. Verify native Windows .exe icon extraction (/api/app-icon/edge)
+        req_icon = urllib.request.Request(f"{base}/api/app-icon/edge", headers={"X-LanDeck-Token": token})
+        with NO_PROXY_OPENER.open(req_icon, timeout=5) as resp_icon:
+            icon_bytes = resp_icon.read()
+            assert resp_icon.status == 200 and icon_bytes.startswith(b"\x89PNG")
+        print(f"[PASS] /api/app-icon/edge -> 200 OK ({len(icon_bytes)} bytes PNG)")
+
+        # 4. Verify legacy PIN header compatibility
+        status, cfg_pin = request_json(f"{base}/api/config", headers={"X-LanDeck-Pin": pin})
+        assert status == 200 and cfg_pin["auth_mode"] == "pin"
+        print("[PASS] /api/config with legacy PIN header -> 200 OK")
+
+        # 5. Verify static PWA, /pair (mDNS & IP), and Pillow-generated PNG icons
+        for path in (
+            "/",
+            "/pair",
+            "/pair?mode=ip",
+            "/manifest.json",
+            "/static/app.js",
+            "/static/style.css",
+            "/static/icon.svg",
+            "/static/apple-touch-icon.png",
+            "/static/icon-192.png",
+            "/static/icon-512.png",
+        ):
             with NO_PROXY_OPENER.open(f"{base}{path}", timeout=5) as resp:
-                assert resp.status == 200
-        print("[PASS] Static PWA & /pair QR page -> 200 OK")
+                assert resp.status == 200, f"{path} returned {resp.status}"
+        print("[PASS] Static PWA, /pair (mDNS+IP) & PNG icons (180/192/512) -> 200 OK")
 
-        # Verify file listing
-        status, files = request_json(f"{base}/api/files", headers={"X-LanDeck-Pin": pin})
+        # 6. Verify files, scroll (no-op), autostart read, and update check
+        status, files = request_json(f"{base}/api/files", headers={"X-LanDeck-Token": token})
         assert status == 200 and files["ok"] is True
-        print("[PASS] /api/files -> 200 OK")
-
-        # Verify scroll fallback API (delta=0 no-op)
         status, sc = request_json(
             f"{base}/api/scroll",
-            headers={"X-LanDeck-Pin": pin, "Content-Type": "application/json"},
+            headers={"X-LanDeck-Token": token, "Content-Type": "application/json"},
             data=json.dumps({"delta": 0}).encode("utf-8"),
         )
         assert status == 200 and sc["ok"] is True
-        print("[PASS] /api/scroll -> 200 OK")
-
-        # Verify local update check endpoint
+        status, auto = request_json(f"{base}/api/local/autostart")
+        assert status == 200 and auto["ok"] is True
         status, upd = request_json(f"{base}/api/local/update/check")
-        assert status == 200 and "current_version" in upd
-        print(f"[PASS] /api/local/update/check -> v{upd['current_version']}")
+        assert status == 200 and upd["current_version"] == APP_VERSION
+        print(f"[PASS] /api/files, /api/scroll, /api/local/autostart, /api/local/update/check -> v{upd['current_version']}")
+
+        # 7. Clean up test device so state.json stays spotless
+        status, rev = request_json(
+            f"{base}/api/devices/{device_id}",
+            headers={"X-LanDeck-Token": token},
+            method="DELETE",
+        )
+        assert status == 200 and rev["ok"] is True
+        print(f"[PASS] DELETE /api/devices/{device_id} -> cleaned up")
+
+        # 8. Verify 5-failure brute-force 429 lockout (with ZH + EN messages)
+        got_429 = False
+        for attempt in range(1, 6):
+            try:
+                request_json(
+                    f"{base}/api/auth/pair",
+                    headers={"Content-Type": "application/json"},
+                    data=json.dumps({"pin": "0000", "device_name": "BadActor"}).encode("utf-8"),
+                )
+                raise AssertionError("Expected auth failure")
+            except urllib.error.HTTPError as e:
+                body = json.loads(e.read().decode("utf-8"))
+                if attempt < 5:
+                    assert e.code == 401, f"Attempt {attempt}: expected 401, got {e.code}"
+                else:
+                    assert e.code == 429, f"Attempt 5: expected 429, got {e.code}"
+                    detail = body.get("detail", {})
+                    assert "retry_after" in detail and "detail_en" in detail
+                    got_429 = True
+        assert got_429
+        print("[PASS] 5 failed PIN attempts -> 429 Too Many Requests (ZH + EN)")
 
         print("\nALL SMOKE TESTS PASSED!")
     finally:

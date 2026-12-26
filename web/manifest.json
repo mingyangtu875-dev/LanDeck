@@ -1,18 +1,30 @@
 {
   "name": "LanDeck",
   "short_name": "LanDeck",
-  "description": "Apple-style wireless control center, trackpad, AirDrop-like file transfer & desktop danmaku for Windows",
+  "description": "Precision wireless trackpad, control deck, file transfer & desktop danmaku companion for Windows",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F2F2F7",
-  "theme_color": "#F2F2F7",
-  "orientation": "portrait",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
+  "orientation": "any",
   "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "/static/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

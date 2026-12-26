@@ -5,295 +5,67 @@
   },
   "categories": [
     {
-      "id": "quick_launch",
-      "name": "常用直达",
+      "id": "websites",
+      "name": "常用网站直达",
       "buttons": [
-        {
-          "id": "open_bilibili",
-          "label": "哔哩哔哩",
-          "sub": "B站网页",
-          "icon": "📺",
-          "accent": "pink",
-          "action": "open_url",
-          "url": "https://www.bilibili.com"
-        },
-        {
-          "id": "open_chaoxing",
-          "label": "学习通",
-          "sub": "网课签到",
-          "icon": "🎓",
-          "accent": "blue",
-          "action": "open_url",
-          "url": "https://i.chaoxing.com"
-        },
-        {
-          "id": "open_douyin",
-          "label": "抖音",
-          "sub": "短视频",
-          "icon": "🎵",
-          "accent": "rose",
-          "action": "open_url",
-          "url": "https://www.douyin.com"
-        },
-        {
-          "id": "app_wechat",
-          "label": "微信",
-          "sub": "桌面应用",
-          "icon": "💬",
-          "accent": "emerald",
-          "action": "launch_app",
-          "app": "wechat"
-        },
-        {
-          "id": "app_qq",
-          "label": "QQ",
-          "sub": "桌面应用",
-          "icon": "🐧",
-          "accent": "cyan",
-          "action": "launch_app",
-          "app": "qq"
-        },
-        {
-          "id": "app_steam",
-          "label": "Steam",
-          "sub": "游戏库",
-          "icon": "🎮",
-          "accent": "indigo",
-          "action": "launch_app",
-          "app": "steam"
-        },
-        {
-          "id": "open_github",
-          "label": "GitHub",
-          "sub": "代码仓库",
-          "icon": "🐙",
-          "accent": "slate",
-          "action": "open_url",
-          "url": "https://github.com"
-        },
-        {
-          "id": "open_deepseek",
-          "label": "DeepSeek",
-          "sub": "AI 助手",
-          "icon": "✨",
-          "accent": "violet",
-          "action": "open_url",
-          "url": "https://chat.deepseek.com"
-        },
-        {
-          "id": "open_music",
-          "label": "网易云音乐",
-          "sub": "听歌摸鱼",
-          "icon": "🎧",
-          "accent": "danger",
-          "action": "open_url",
-          "url": "https://music.163.com"
-        }
+        { "id": "open_deepseek", "group": "ai_study", "label": "DeepSeek", "action": "open_url", "url": "https://chat.deepseek.com" },
+        { "id": "open_qwen", "group": "ai_study", "label": "通义千问", "action": "open_url", "url": "https://tongyi.aliyun.com/qianwen" },
+        { "id": "open_chatgpt", "group": "ai_study", "label": "ChatGPT", "action": "open_url", "url": "https://chatgpt.com" },
+        { "id": "open_chaoxing", "group": "ai_study", "label": "学习通", "action": "open_url", "url": "https://i.chaoxing.com" },
+        { "id": "open_cnki", "group": "ai_study", "label": "中国知网", "action": "open_url", "url": "https://www.cnki.net" },
+        { "id": "open_github", "group": "ai_study", "label": "GitHub", "action": "open_url", "url": "https://github.com" },
+        { "id": "open_bilibili", "group": "media_daily", "label": "Bilibili", "action": "open_url", "url": "https://www.bilibili.com" },
+        { "id": "open_douyin", "group": "media_daily", "label": "抖音", "action": "open_url", "url": "https://www.douyin.com" },
+        { "id": "open_xhs", "group": "media_daily", "label": "小红书", "action": "open_url", "url": "https://www.xiaohongshu.com" },
+        { "id": "open_zhihu", "group": "media_daily", "label": "知乎", "action": "open_url", "url": "https://www.zhihu.com" },
+        { "id": "open_youtube", "group": "media_daily", "label": "YouTube", "action": "open_url", "url": "https://www.youtube.com" },
+        { "id": "open_baidudisk", "group": "media_daily", "label": "百度网盘", "action": "open_url", "url": "https://pan.baidu.com" }
       ]
     },
     {
-      "id": "daily",
-      "name": "日常摸鱼",
+      "id": "apps",
+      "name": "桌面应用启动",
       "buttons": [
-        {
-          "id": "boss_key",
-          "label": "防查寝老板键",
-          "sub": "静音 + 切桌面",
-          "icon": "🚨",
-          "accent": "danger",
-          "action": "boss_key"
-        },
-        {
-          "id": "lock_pc",
-          "label": "一键锁屏",
-          "sub": "离开座位",
-          "icon": "🔒",
-          "accent": "amber",
-          "action": "lock_screen"
-        },
-        {
-          "id": "screenshot",
-          "label": "系统截图",
-          "sub": "Win+Shift+S",
-          "icon": "📸",
-          "accent": "cyan",
-          "action": "hotkey",
-          "keys": ["win", "shift", "s"]
-        },
-        {
-          "id": "play_pause",
-          "label": "播放 / 暂停",
-          "sub": "音乐/视频",
-          "icon": "⏯️",
-          "accent": "emerald",
-          "action": "key",
-          "key": "media_play_pause"
-        },
-        {
-          "id": "prev_track",
-          "label": "上一首",
-          "sub": "切歌",
-          "icon": "⏮️",
-          "accent": "violet",
-          "action": "key",
-          "key": "media_prev"
-        },
-        {
-          "id": "next_track",
-          "label": "下一首",
-          "sub": "切歌",
-          "icon": "⏭️",
-          "accent": "violet",
-          "action": "key",
-          "key": "media_next"
-        },
-        {
-          "id": "alt_tab",
-          "label": "切换窗口",
-          "sub": "Alt + Tab",
-          "icon": "🪟",
-          "accent": "blue",
-          "action": "hotkey",
-          "keys": ["alt", "tab"]
-        },
-        {
-          "id": "task_mgr",
-          "label": "任务管理器",
-          "sub": "防卡死",
-          "icon": "📊",
-          "accent": "slate",
-          "action": "hotkey",
-          "keys": ["ctrl", "shift", "esc"]
-        },
-        {
-          "id": "close_tab",
-          "label": "关闭标签页",
-          "sub": "Ctrl + W",
-          "icon": "✖️",
-          "accent": "rose",
-          "action": "hotkey",
-          "keys": ["ctrl", "w"]
-        }
+        { "id": "app_wechat", "group": "social_ai", "label": "微信", "action": "launch_app", "app": "wechat" },
+        { "id": "app_qq", "group": "social_ai", "label": "QQ", "action": "launch_app", "app": "qq" },
+        { "id": "app_workbuddy", "group": "social_ai", "label": "WorkBuddy", "action": "launch_app", "app": "workbuddy" },
+        { "id": "app_feishu", "group": "social_ai", "label": "飞书", "action": "launch_app", "app": "feishu" },
+        { "id": "app_steam", "group": "media_music", "label": "Steam", "action": "launch_app", "app": "steam" },
+        { "id": "app_cloudmusic", "group": "media_music", "label": "网易云音乐", "action": "launch_app", "app": "cloudmusic" },
+        { "id": "app_qqmusic", "group": "media_music", "label": "QQ 音乐", "action": "launch_app", "app": "qqmusic" },
+        { "id": "app_vscode", "group": "dev_office", "label": "VS Code", "action": "launch_app", "app": "vscode" },
+        { "id": "app_wps", "group": "dev_office", "label": "WPS Office", "action": "launch_app", "app": "wps" },
+        { "id": "app_browser", "group": "dev_office", "label": "Edge 浏览器", "action": "launch_app", "app": "edge" }
+      ]
+    },
+    {
+      "id": "system",
+      "name": "系统与窗口效率",
+      "buttons": [
+        { "id": "boss_key", "group": "rescue", "label": "防查寝老板键", "action": "boss_key" },
+        { "id": "lock_pc", "group": "rescue", "label": "一键锁屏", "action": "lock_screen" },
+        { "id": "screenshot", "group": "window_tools", "label": "系统截图", "action": "hotkey", "keys": ["win", "shift", "s"] },
+        { "id": "alt_tab", "group": "window_tools", "label": "切换窗口", "action": "hotkey", "keys": ["alt", "tab"] },
+        { "id": "task_mgr", "group": "window_tools", "label": "任务管理器", "action": "hotkey", "keys": ["ctrl", "shift", "esc"] },
+        { "id": "explorer", "group": "window_tools", "label": "资源管理器", "action": "hotkey", "keys": ["win", "e"] },
+        { "id": "fullscreen", "group": "window_tools", "label": "全屏切换", "action": "key", "key": "f11" },
+        { "id": "save", "group": "doc_tools", "label": "保存文档", "action": "hotkey", "keys": ["ctrl", "s"] },
+        { "id": "close_tab", "group": "doc_tools", "label": "关闭标签页", "action": "hotkey", "keys": ["ctrl", "w"] },
+        { "id": "new_tab", "group": "doc_tools", "label": "新建标签页", "action": "hotkey", "keys": ["ctrl", "t"] },
+        { "id": "undo", "group": "doc_tools", "label": "撤销", "action": "hotkey", "keys": ["ctrl", "z"] },
+        { "id": "refresh", "group": "doc_tools", "label": "刷新页面", "action": "key", "key": "f5" }
       ]
     },
     {
       "id": "ppt",
-      "name": "答辩 PPT",
+      "name": "演示控制",
       "buttons": [
-        {
-          "id": "ppt_prev",
-          "label": "上一页",
-          "sub": "Left",
-          "icon": "⬅️",
-          "accent": "blue",
-          "action": "key",
-          "key": "left"
-        },
-        {
-          "id": "ppt_next",
-          "label": "下一页",
-          "sub": "Right",
-          "icon": "➡️",
-          "accent": "cyan",
-          "action": "key",
-          "key": "right"
-        },
-        {
-          "id": "ppt_start",
-          "label": "从头放映",
-          "sub": "F5",
-          "icon": "🎬",
-          "accent": "emerald",
-          "action": "key",
-          "key": "f5"
-        },
-        {
-          "id": "ppt_current",
-          "label": "当前页放映",
-          "sub": "Shift + F5",
-          "icon": "▶️",
-          "accent": "emerald",
-          "action": "hotkey",
-          "keys": ["shift", "f5"]
-        },
-        {
-          "id": "ppt_black",
-          "label": "黑屏暂停",
-          "sub": "按 B 切换",
-          "icon": "⬛",
-          "accent": "slate",
-          "action": "key",
-          "key": "b"
-        },
-        {
-          "id": "ppt_exit",
-          "label": "退出放映",
-          "sub": "ESC",
-          "icon": "🚪",
-          "accent": "rose",
-          "action": "key",
-          "key": "esc"
-        }
-      ]
-    },
-    {
-      "id": "study",
-      "name": "学习效率",
-      "buttons": [
-        {
-          "id": "copy",
-          "label": "复制",
-          "sub": "Ctrl + C",
-          "icon": "📋",
-          "accent": "blue",
-          "action": "hotkey",
-          "keys": ["ctrl", "c"]
-        },
-        {
-          "id": "paste",
-          "label": "粘贴",
-          "sub": "Ctrl + V",
-          "icon": "📥",
-          "accent": "cyan",
-          "action": "hotkey",
-          "keys": ["ctrl", "v"]
-        },
-        {
-          "id": "undo",
-          "label": "撤销",
-          "sub": "Ctrl + Z",
-          "icon": "↩️",
-          "accent": "amber",
-          "action": "hotkey",
-          "keys": ["ctrl", "z"]
-        },
-        {
-          "id": "save",
-          "label": "保存文档",
-          "sub": "Ctrl + S",
-          "icon": "💾",
-          "accent": "emerald",
-          "action": "hotkey",
-          "keys": ["ctrl", "s"]
-        },
-        {
-          "id": "fullscreen",
-          "label": "全屏切换",
-          "sub": "F11",
-          "icon": "🖥️",
-          "accent": "violet",
-          "action": "key",
-          "key": "f11"
-        },
-        {
-          "id": "new_tab",
-          "label": "新建标签页",
-          "sub": "Ctrl + T",
-          "icon": "➕",
-          "accent": "indigo",
-          "action": "hotkey",
-          "keys": ["ctrl", "t"]
-        }
+        { "id": "ppt_prev", "label": "上一页", "action": "key", "key": "left" },
+        { "id": "ppt_next", "label": "下一页", "action": "key", "key": "right" },
+        { "id": "ppt_start", "label": "从头放映", "action": "key", "key": "f5" },
+        { "id": "ppt_current", "label": "当前页放映", "action": "hotkey", "keys": ["shift", "f5"] },
+        { "id": "ppt_black", "label": "黑屏暂停", "action": "key", "key": "b" },
+        { "id": "ppt_exit", "label": "退出放映", "action": "key", "key": "esc" }
       ]
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
-  "download_url": "https://github.com/mingyangtu875-dev/LanDeck/releases/download/v1.0.0/LanDeck-v1.0.0.exe",
-  "notes": "v1.0.0 正式版：iOS 26 液态玻璃 UI、触控板专属滚轮滑条、微信/QQ/Steam 智能启动、一键放行防火墙与在线自动更新"
+  "version": "1.1.1",
+  "download_url": "https://github.com/mingyangtu875-dev/LanDeck/releases/download/v1.1.1/LanDeck-v1.1.1.exe",
+  "notes": "v1.1.1：极简主屏与子页面收纳（32 项高频网站/应用/系统操作）、本机真实应用图标与离线品牌图标、6 套 Apple 物理动效、键盘 Backspace/Enter 与 iOS 配对框修复"
 }

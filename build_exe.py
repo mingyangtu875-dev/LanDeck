@@ -1,6 +1,7 @@
 """
 LanDeck 单文件 .exe 一键打包脚本 (PyInstaller)
-生成产物：dist/LanDeck.exe（双击即可后台挂起系统托盘运行，无需安装 Python）
+生成产物：dist/LanDeck-v{APP_VERSION}.exe（双击即可后台挂起系统托盘运行，无需安装 Python）
+同时使用 Pillow 自动导出 PWA 图标（180 / 192 / 512 PNG）打入 web/ 目录。
 """
 
 from __future__ import annotations
@@ -11,17 +12,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 ASSETS_DIR = ROOT / "assets"
+WEB_DIR = ROOT / "web"
 ICO_PATH = ASSETS_DIR / "landeck.ico"
 
 
 def main() -> None:
     sys.path.insert(0, str(ROOT))
-    from server.tray import save_ico
+    from server.tray import export_pwa_icons, save_ico
     from server.updater import APP_VERSION
 
     exe_name = f"LanDeck-v{APP_VERSION}"
-    print("[1/2] 正在生成苹果风多尺寸应用图标 ->", ICO_PATH)
+    print("[1/3] 正在生成深石墨精密触控多尺寸 .ico 图标 ->", ICO_PATH)
     save_ico(ICO_PATH)
+
+    print("[2/3] 正在使用 Pillow 导出 PWA PNG 图标 (180 / 192 / 512) ->", WEB_DIR)
+    for icon_path in export_pwa_icons(WEB_DIR):
+        print("      +", icon_path.name)
 
     sep = ";" if sys.platform == "win32" else ":"
     cmd = [
@@ -37,7 +43,7 @@ def main() -> None:
         "--icon",
         str(ICO_PATH),
         "--add-data",
-        f"{ROOT / 'web'}{sep}web",
+        f"{WEB_DIR}{sep}web",
         "--add-data",
         f"{ROOT / 'server' / 'config.json'}{sep}server",
         # FastAPI / Uvicorn / WebSocket / Tray hidden imports
@@ -70,7 +76,7 @@ def main() -> None:
         str(ROOT / "run.py"),
     ]
 
-    print(f"[2/2] 正在使用 PyInstaller 打包单文件 {exe_name}.exe ...")
+    print(f"[3/3] 正在使用 PyInstaller 打包单文件 {exe_name}.exe ...")
     subprocess.run(cmd, cwd=str(ROOT), check=True)
     exe_path = ROOT / "dist" / f"{exe_name}.exe"
     size_mb = exe_path.stat().st_size / (1024 * 1024)

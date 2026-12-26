@@ -5,12 +5,14 @@ LanDeck 一键启动入口（支持系统托盘后台常驻 + 无控制台单文
 from __future__ import annotations
 
 import argparse
+import ctypes
+import json
 import os
-import random
 import socket
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 
 import qrcode
@@ -58,55 +60,80 @@ def print_terminal_qr(url: str) -> None:
 
 def main() -> None:
     _ensure_utf8_stdout()
-    parser = argparse.ArgumentParser(description="LanDeck · 苹果风手机无线控制台")
+    parser = argparse.ArgumentParser(description="LanDeck · 精密手机无线控制中心")
     parser.add_argument("--host", type=str, default="0.0.0.0", help="绑定监听地址（默认 0.0.0.0）")
     parser.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765）")
-    parser.add_argument("--pin", type=str, default=None, help="自定义配对码（默认随机 4 位数字）")
+    parser.add_argument("--pin", type=str, default=None, help="临时覆盖配对码（不修改 state.json 中的固定配对码）")
     parser.add_argument("--no-pin", action="store_true", help="关闭配对码验证（仅建议信任的私密网络）")
     parser.add_argument("--no-browser", action="store_true", help="启动时不自动打开配对二维码网页")
     parser.add_argument("--no-danmaku", action="store_true", help="禁用桌面弹幕透明浮窗")
     parser.add_argument("--no-tray", action="store_true", help="禁用系统托盘，以前台命令行模式运行")
     args = parser.parse_args()
 
-    # 若端口已被已运行的 LanDeck 占用，直接拉起配对页，避免重复启动报错
+    # 若端口已被已运行的 LanDeck 占用：检查版本号，若旧版仍在后台运行则明确弹窗提示
     if _is_port_in_use(args.port):
+        from server.updater import APP_VERSION
+
+        running_ver = ""
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(f"http://127.0.0.1:{args.port}/api/health", timeout=1.2) as resp:
+                running_ver = str(json.loads(resp.read().decode("utf-8")).get("version") or "")
+        except Exception:
+            pass
+
+        if running_ver and running_ver != APP_VERSION and sys.platform == "win32" and not args.no_browser:
+            ctypes.windll.user32.MessageBoxW(
+                0,
+                f"检测到旧版 LanDeck v{running_ver} 仍在右下角系统托盘运行并占用端口 {args.port}。\n\n"
+                f"请先右键托盘退出旧版，再重新双击启动 LanDeck v{APP_VERSION}。",
+                f"LanDeck v{APP_VERSION} · 端口被旧版占用",
+                0x30 | 0x40000,
+            )
+            return
+
         if not args.no_browser:
             webbrowser.open(f"http://127.0.0.1:{args.port}/pair")
         if sys.stdout is not None:
             print(f"[LanDeck] 端口 {args.port} 已在运行中，已为你打开配对页。")
         return
 
-    pin = "" if args.no_pin else (args.pin or f"{random.randint(1000, 9999)}")
-    os.environ["LANDECK_PIN"] = pin
     os.environ["LANDECK_PORT"] = str(args.port)
 
     from server import main as server_main
+    from server.updater import APP_VERSION
 
-    server_main.SERVER_PIN = pin
-    server_main.SERVER_PORT = args.port
+    pin = server_main.init_runtime_state(
+        override_pin=args.pin,
+        disable_pin=args.no_pin,
+        port=args.port,
+    )
+    os.environ["LANDECK_PIN"] = pin
 
     if not args.no_danmaku:
         server_main.danmaku_engine.start()
 
     ip = server_main.get_lan_ip()
-    mobile_url = f"http://{ip}:{args.port}/?pin={pin}" if pin else f"http://{ip}:{args.port}/"
+    mdns_host = server_main.MDNS_HOST
+    mobile_url = f"http://{mdns_host}:{args.port}/?pin={pin}" if pin else f"http://{mdns_host}:{args.port}/"
     pair_url = f"http://127.0.0.1:{args.port}/pair"
 
     if sys.stdout is not None:
-        print("=" * 56)
-        print("  LanDeck v0.2 已启动 · 手机扫码秒连 Windows 电脑")
-        print("=" * 56)
-        print(f"  局域网地址 : http://{ip}:{args.port}")
-        print(f"  安全配对码 : {pin or '未启用'}")
+        print("=" * 58)
+        print(f"  LanDeck v{APP_VERSION} 已启动 · 手机扫码一次永久直连 Windows")
+        print("=" * 58)
+        print(f"  推荐 mDNS : http://{mdns_host}:{args.port}")
+        print(f"  局域网 IP : http://{ip}:{args.port}")
+        print(f"  固定配对码 : {pin or '未启用'}")
         print(f"  电脑配对页 : {pair_url}")
-        print("-" * 56)
+        print("-" * 58)
         try:
             print_terminal_qr(mobile_url)
         except Exception:
             print(f"  扫码直连链接: {mobile_url}")
-        print("-" * 56)
-        print("  系统托盘模式：可在右下角托盘右键打开配对页或退出。")
-        print("=" * 56)
+        print("-" * 58)
+        print("  系统托盘模式：可在右下角托盘右键打开配对页、开关自启或退出。")
+        print("=" * 58)
 
     if not args.no_browser:
         def _open_pair() -> None:
@@ -143,18 +170,29 @@ def main() -> None:
 
     server_main.SHUTDOWN_CALLBACK = _shutdown
 
+    def _get_mobile_url() -> str:
+        cur = server_main.SERVER_PIN
+        return f"http://{mdns_host}:{args.port}/?pin={cur}" if cur else f"http://{mdns_host}:{args.port}/"
+
+    def _toggle_autostart() -> tuple[bool, str]:
+        cur = server_main.state_store.get_autostart()
+        return server_main.state_store.set_autostart(not cur)
+
     try:
         from server.tray import LanDeckTray
 
         tray = LanDeckTray(
             pair_url=pair_url,
-            mobile_url=mobile_url,
-            lan_addr=f"{ip}:{args.port}",
+            get_mobile_url=_get_mobile_url,
+            lan_addr=f"{mdns_host}:{args.port}",
             port=args.port,
-            pin=pin,
+            get_pin=lambda: server_main.SERVER_PIN,
             upload_dir=server_main.UPLOAD_DIR,
             config_path=server_main.CONFIG_PATH,
             get_update_cfg=lambda: server_main.load_deck_config().get("update"),
+            get_autostart=server_main.state_store.get_autostart,
+            on_toggle_autostart=_toggle_autostart,
+            on_reset_pin=server_main.reset_pin_and_disconnect,
             on_quit=_shutdown,
         )
         tray_ref.append(tray)

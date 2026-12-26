@@ -1,23 +1,28 @@
 """
-Windows 原生系统控制模块（零第三方 C 扩展依赖，基于 Win32 SendInput / Clipboard API）
+Windows 原生系统控制与本机应用图标提取模块（零第三方 C 扩展依赖，基于 Win32 API + Pillow）
 - 鼠标相对移动、点击、滚轮（低延迟触控板）
 - 键盘快捷键、媒体键、音量控制、一键锁屏、老板键
-- Unicode 直接打字（支持手机语音/输入法发送中文到电脑光标处）
+- Unicode 直接打字（修复空文本 + Enter 逻辑，支持中文/语音输入）
 - 剪贴板读写（支持中文与 Emoji）
-- 获取当前前台活动窗口标题
+- 10 款高频桌面应用智能探测启动（微信 / QQ / WorkBuddy / 飞书 / Steam / 网易云 / QQ音乐 / VS Code / WPS / Edge）
+- Win32 SHGetFileInfoW + Pillow 提取本机真实官方透明 PNG 图标并内存缓存
 """
 
 from __future__ import annotations
 
 import ctypes
+import io
 import os
 import subprocess
 import sys
+import threading
 import time
 import webbrowser
 from ctypes import wintypes
 from pathlib import Path
 from typing import Iterable
+
+from PIL import Image
 
 if sys.platform == "win32":
     import winreg
@@ -75,13 +80,14 @@ VK_MAP: dict[str, int] = {
     "media_play_pause": 0xB3,
 }
 
-# Add 0-9 and A-Z
 for _c in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ":
     VK_MAP[_c.lower()] = ord(_c)
 
 if IS_WINDOWS:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+    shell32 = ctypes.WinDLL("shell32", use_last_error=True)
 
     INPUT_MOUSE = 0
     INPUT_KEYBOARD = 1
@@ -149,7 +155,50 @@ if IS_WINDOWS:
             ("_union", _INPUT_UNION),
         ]
 
-    # Configure ctypes signatures for clipboard safety on 64-bit Windows
+    class ICONINFO(ctypes.Structure):
+        _fields_ = [
+            ("fIcon", wintypes.BOOL),
+            ("xHotspot", wintypes.DWORD),
+            ("yHotspot", wintypes.DWORD),
+            ("hbmMask", wintypes.HBITMAP),
+            ("hbmColor", wintypes.HBITMAP),
+        ]
+
+    class BITMAP(ctypes.Structure):
+        _fields_ = [
+            ("bmType", wintypes.LONG),
+            ("bmWidth", wintypes.LONG),
+            ("bmHeight", wintypes.LONG),
+            ("bmWidthBytes", wintypes.LONG),
+            ("bmPlanes", wintypes.WORD),
+            ("bmBitsPixel", wintypes.WORD),
+            ("bmBits", wintypes.LPVOID),
+        ]
+
+    class BITMAPINFOHEADER(ctypes.Structure):
+        _fields_ = [
+            ("biSize", wintypes.DWORD),
+            ("biWidth", wintypes.LONG),
+            ("biHeight", wintypes.LONG),
+            ("biPlanes", wintypes.WORD),
+            ("biBitCount", wintypes.WORD),
+            ("biCompression", wintypes.DWORD),
+            ("biSizeImage", wintypes.DWORD),
+            ("biXPelsPerMeter", wintypes.LONG),
+            ("biYPelsPerMeter", wintypes.LONG),
+            ("biClrUsed", wintypes.DWORD),
+            ("biClrImportant", wintypes.DWORD),
+        ]
+
+    class SHFILEINFOW(ctypes.Structure):
+        _fields_ = [
+            ("hIcon", wintypes.HICON),
+            ("iIcon", ctypes.c_int),
+            ("dwAttributes", wintypes.DWORD),
+            ("szDisplayName", wintypes.WCHAR * 260),
+            ("szTypeName", wintypes.WCHAR * 80),
+        ]
+
     kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
     kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
     kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
@@ -171,6 +220,38 @@ if IS_WINDOWS:
     user32.SetClipboardData.restype = wintypes.HANDLE
     user32.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
     user32.SendInput.restype = wintypes.UINT
+    user32.GetIconInfo.argtypes = [wintypes.HICON, ctypes.POINTER(ICONINFO)]
+    user32.GetIconInfo.restype = wintypes.BOOL
+    user32.DestroyIcon.argtypes = [wintypes.HICON]
+    user32.DestroyIcon.restype = wintypes.BOOL
+    user32.GetDC.argtypes = [wintypes.HWND]
+    user32.GetDC.restype = wintypes.HDC
+    user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    user32.ReleaseDC.restype = ctypes.c_int
+
+    gdi32.GetObjectW.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.LPVOID]
+    gdi32.GetObjectW.restype = ctypes.c_int
+    gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
+    gdi32.DeleteObject.restype = wintypes.BOOL
+    gdi32.GetDIBits.argtypes = [
+        wintypes.HDC,
+        wintypes.HBITMAP,
+        wintypes.UINT,
+        wintypes.UINT,
+        wintypes.LPVOID,
+        ctypes.POINTER(BITMAPINFOHEADER),
+        wintypes.UINT,
+    ]
+    gdi32.GetDIBits.restype = ctypes.c_int
+
+    shell32.SHGetFileInfoW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        ctypes.POINTER(SHFILEINFOW),
+        wintypes.UINT,
+        wintypes.UINT,
+    ]
+    shell32.SHGetFileInfoW.restype = ULONG_PTR
 
     def _send_inputs(inputs: list[INPUT]) -> None:
         arr = (INPUT * len(inputs))(*inputs)
@@ -200,7 +281,6 @@ if IS_WINDOWS:
     def mouse_scroll(delta: int) -> None:
         if delta == 0:
             return
-        # Win32 mouseData is unsigned DWORD representing signed wheel delta
         wheel_data = ctypes.c_uint32(int(delta)).value
         inp = INPUT(
             type=INPUT_MOUSE,
@@ -237,25 +317,23 @@ if IS_WINDOWS:
         _send_inputs(ups)
 
     def type_text(text: str, press_enter: bool = False) -> None:
-        """通过 KEYEVENTF_UNICODE 直接向当前焦点窗口输入任意字符（含中文/Emoji）。"""
-        if not text:
-            return
-        inputs: list[INPUT] = []
-        # Encode as UTF-16LE code units so surrogate pairs (emoji) also work
-        raw = text.encode("utf-16-le")
-        for i in range(0, len(raw), 2):
-            code_unit = int.from_bytes(raw[i : i + 2], "little")
-            inputs.append(
-                INPUT(type=INPUT_KEYBOARD, ki=KEYBDINPUT(0, code_unit, KEYEVENTF_UNICODE, 0, 0))
-            )
-            inputs.append(
-                INPUT(
-                    type=INPUT_KEYBOARD,
-                    ki=KEYBDINPUT(0, code_unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP, 0, 0),
+        """通过 KEYEVENTF_UNICODE 直接向当前焦点窗口输入任意字符（修复空文本 + Enter）。"""
+        if text:
+            inputs: list[INPUT] = []
+            raw = text.encode("utf-16-le")
+            for i in range(0, len(raw), 2):
+                code_unit = int.from_bytes(raw[i : i + 2], "little")
+                inputs.append(
+                    INPUT(type=INPUT_KEYBOARD, ki=KEYBDINPUT(0, code_unit, KEYEVENTF_UNICODE, 0, 0))
                 )
-            )
-        if inputs:
-            _send_inputs(inputs)
+                inputs.append(
+                    INPUT(
+                        type=INPUT_KEYBOARD,
+                        ki=KEYBDINPUT(0, code_unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP, 0, 0),
+                    )
+                )
+            if inputs:
+                _send_inputs(inputs)
         if press_enter:
             tap_key("enter")
 
@@ -327,8 +405,80 @@ if IS_WINDOWS:
         user32.GetWindowTextW(hwnd, buf, length + 1)
         return buf.value.strip()
 
+    def _extract_file_icon_png(file_path: str, out_size: int = 48) -> bytes | None:
+        """从 Windows .exe / .lnk 文件中通过 SHGetFileInfoW + GetDIBits 提取透明 PNG 图标。"""
+        shfi = SHFILEINFOW()
+        SHGFI_ICON = 0x000000100
+        SHGFI_LARGEICON = 0x000000000
+        res = shell32.SHGetFileInfoW(
+            file_path,
+            0,
+            ctypes.byref(shfi),
+            ctypes.sizeof(shfi),
+            SHGFI_ICON | SHGFI_LARGEICON,
+        )
+        if not res or not shfi.hIcon:
+            return None
+
+        hicon = shfi.hIcon
+        info = ICONINFO()
+        try:
+            if not user32.GetIconInfo(hicon, ctypes.byref(info)):
+                return None
+            if not info.hbmColor:
+                return None
+
+            bm = BITMAP()
+            if not gdi32.GetObjectW(info.hbmColor, ctypes.sizeof(bm), ctypes.byref(bm)):
+                return None
+            width, height = int(bm.bmWidth), int(bm.bmHeight)
+            if width <= 0 or height <= 0:
+                return None
+
+            hdc = user32.GetDC(None)
+            try:
+                bmi = BITMAPINFOHEADER()
+                bmi.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+                bmi.biWidth = width
+                bmi.biHeight = -height  # top-down DIB
+                bmi.biPlanes = 1
+                bmi.biBitCount = 32
+                bmi.biCompression = 0  # BI_RGB
+
+                color_buf = ctypes.create_string_buffer(width * height * 4)
+                if not gdi32.GetDIBits(hdc, info.hbmColor, 0, height, color_buf, ctypes.byref(bmi), 0):
+                    return None
+
+                raw_bgra = bytearray(color_buf.raw)
+                # 若整张图标 alpha 全为 0（传统无 alpha 位图），回退用 hbmMask 还原透明度
+                has_alpha = any(raw_bgra[i] != 0 for i in range(3, len(raw_bgra), 4))
+                if not has_alpha and info.hbmMask:
+                    mask_buf = ctypes.create_string_buffer(width * height * 4)
+                    if gdi32.GetDIBits(hdc, info.hbmMask, 0, height, mask_buf, ctypes.byref(bmi), 0):
+                        m_raw = mask_buf.raw
+                        for idx in range(0, len(raw_bgra), 4):
+                            raw_bgra[idx + 3] = 0 if m_raw[idx] > 127 else 255
+                elif not has_alpha:
+                    for idx in range(3, len(raw_bgra), 4):
+                        raw_bgra[idx] = 255
+
+                img = Image.frombytes("RGBA", (width, height), bytes(raw_bgra), "raw", "BGRA")
+                if (width, height) != (out_size, out_size):
+                    img = img.resize((out_size, out_size), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                img.save(buf, format="PNG", optimize=True)
+                return buf.getvalue()
+            finally:
+                if hdc:
+                    user32.ReleaseDC(None, hdc)
+        finally:
+            if info.hbmColor:
+                gdi32.DeleteObject(info.hbmColor)
+            if info.hbmMask:
+                gdi32.DeleteObject(info.hbmMask)
+            user32.DestroyIcon(hicon)
+
 else:
-    # Non-Windows fallback stubs so the codebase stays importable on Linux/macOS
     def move_mouse(dx: int, dy: int) -> None:
         pass
 
@@ -362,6 +512,9 @@ else:
     def get_active_window_title() -> str:
         return "Non-Windows Host"
 
+    def _extract_file_icon_png(file_path: str, out_size: int = 48) -> bytes | None:
+        return None
+
 
 def open_url(url: str) -> None:
     if not (url.startswith("http://") or url.startswith("https://")):
@@ -375,8 +528,7 @@ def open_folder(path: str) -> None:
 
 
 # ==========================================================================
-# Windows 常用桌面应用智能探测与启动（支持微信 / QQ / Steam 及自定义路径）
-# 探测顺序：用户显式路径 -> 注册表安装目录 -> 开始菜单/桌面快捷方式 -> 常见盘符目录 -> URI 协议
+# 10 款 Windows 高频桌面应用智能探测与启动 + 本机真实图标缓存
 # ==========================================================================
 
 APP_PROFILES: dict[str, dict] = {
@@ -417,6 +569,41 @@ APP_PROFILES: dict[str, dict] = {
         ],
         "uri": None,
     },
+    "workbuddy": {
+        "display": "WorkBuddy",
+        "uninstall_names": ["workbuddy"],
+        "exe_candidates": ["WorkBuddy.exe", "workbuddy.exe"],
+        "reg_keys": [],
+        "shortcut_keywords": ["workbuddy"],
+        "local_rel_paths": [
+            r"Programs\WorkBuddy\WorkBuddy.exe",
+            r"WorkBuddy\WorkBuddy.exe",
+        ],
+        "exe_rel_paths": [
+            r"WorkBuddy\WorkBuddy.exe",
+            r"Program Files\WorkBuddy\WorkBuddy.exe",
+            r"Program Files (x86)\WorkBuddy\WorkBuddy.exe",
+        ],
+        "uri": None,
+    },
+    "feishu": {
+        "display": "飞书",
+        "uninstall_names": ["飞书", "feishu", "lark"],
+        "exe_candidates": ["Feishu.exe", "Lark.exe"],
+        "reg_keys": [],
+        "shortcut_keywords": ["飞书", "feishu", "lark"],
+        "local_rel_paths": [
+            r"Feishu\Feishu.exe",
+            r"Programs\Feishu\Feishu.exe",
+            r"Lark\Lark.exe",
+        ],
+        "exe_rel_paths": [
+            r"Feishu\Feishu.exe",
+            r"Program Files\Feishu\Feishu.exe",
+            r"Program Files (x86)\Feishu\Feishu.exe",
+        ],
+        "uri": "feishu://",
+    },
     "steam": {
         "display": "Steam",
         "uninstall_names": ["steam"],
@@ -435,7 +622,85 @@ APP_PROFILES: dict[str, dict] = {
         ],
         "uri": "steam://open/main",
     },
+    "cloudmusic": {
+        "display": "网易云音乐",
+        "uninstall_names": ["网易云音乐", "cloudmusic", "netease"],
+        "exe_candidates": ["cloudmusic.exe"],
+        "reg_keys": [],
+        "shortcut_keywords": ["网易云音乐", "cloudmusic"],
+        "exe_rel_paths": [
+            r"NetEase\CloudMusic\cloudmusic.exe",
+            r"CloudMusic\cloudmusic.exe",
+            r"Program Files (x86)\Netease\CloudMusic\cloudmusic.exe",
+            r"Program Files\Netease\CloudMusic\cloudmusic.exe",
+        ],
+        "uri": "orpheus://",
+    },
+    "qqmusic": {
+        "display": "QQ 音乐",
+        "uninstall_names": ["qq音乐", "qqmusic"],
+        "exe_candidates": ["QQMusic.exe"],
+        "reg_keys": [],
+        "shortcut_keywords": ["qq音乐", "qqmusic"],
+        "exe_rel_paths": [
+            r"Tencent\QQMusic\QQMusic.exe",
+            r"QQMusic\QQMusic.exe",
+            r"Program Files (x86)\Tencent\QQMusic\QQMusic.exe",
+            r"Program Files\Tencent\QQMusic\QQMusic.exe",
+        ],
+        "uri": None,
+    },
+    "vscode": {
+        "display": "VS Code",
+        "uninstall_names": ["visual studio code"],
+        "exe_candidates": ["Code.exe"],
+        "reg_keys": [],
+        "shortcut_keywords": ["visual studio code", "vs code", "vscode"],
+        "local_rel_paths": [
+            r"Programs\Microsoft VS Code\Code.exe",
+        ],
+        "exe_rel_paths": [
+            r"Microsoft VS Code\Code.exe",
+            r"Program Files\Microsoft VS Code\Code.exe",
+        ],
+        "uri": None,
+    },
+    "wps": {
+        "display": "WPS Office",
+        "uninstall_names": ["wps office", "wps"],
+        "exe_candidates": ["ksolaunch.exe", "wps.exe"],
+        "reg_keys": [],
+        "shortcut_keywords": ["wps office", "wps"],
+        "local_rel_paths": [
+            r"Kingsoft\WPS Office\ksolaunch.exe",
+            r"Kingsoft\WPS Office\office6\wps.exe",
+        ],
+        "exe_rel_paths": [
+            r"Kingsoft\WPS Office\ksolaunch.exe",
+            r"Program Files\Kingsoft\WPS Office\ksolaunch.exe",
+            r"Program Files (x86)\Kingsoft\WPS Office\ksolaunch.exe",
+        ],
+        "uri": None,
+    },
+    "edge": {
+        "display": "Edge 浏览器",
+        "uninstall_names": ["microsoft edge"],
+        "uninstall_exclude": ["webview", "update"],
+        "exe_candidates": ["msedge.exe"],
+        "reg_keys": [
+            (r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe", "", [""]),
+        ],
+        "shortcut_keywords": ["microsoft edge", "edge"],
+        "exe_rel_paths": [
+            r"Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"Program Files\Microsoft\Edge\Application\msedge.exe",
+        ],
+        "uri": None,
+    },
 }
+
+_ICON_CACHE_LOCK = threading.Lock()
+_ICON_CACHE: dict[str, bytes | None] = {}
 
 
 def _clean_reg_exe_path(raw: str) -> str:
@@ -450,7 +715,6 @@ def _find_from_uninstall_registry(
     exe_candidates: list[str],
     excludes: list[str] | None = None,
 ) -> str | None:
-    """从 Windows 安装程序注册表直接提取真实 .exe 路径（不依赖快捷方式，100% 无 COM 问题）。"""
     if not IS_WINDOWS or winreg is None:
         return None
     excludes_l = [e.lower() for e in (excludes or [])]
@@ -478,7 +742,6 @@ def _find_from_uninstall_registry(
                             if not any(n == disp_l or n in disp_l for n in names_l):
                                 continue
 
-                            # 1) 尝试 DisplayIcon 里的真实 .exe
                             try:
                                 icon_raw, _ = winreg.QueryValueEx(app_k, "DisplayIcon")
                                 icon_exe = Path(_clean_reg_exe_path(str(icon_raw)))
@@ -488,7 +751,6 @@ def _find_from_uninstall_registry(
                             except OSError:
                                 pass
 
-                            # 2) 尝试 InstallLocation 拼接候选 exe
                             try:
                                 loc_raw, _ = winreg.QueryValueEx(app_k, "InstallLocation")
                                 loc = Path(str(loc_raw).strip().strip('"'))
@@ -517,7 +779,7 @@ def _find_from_registry(reg_keys: list[tuple[str, str, list[str]]]) -> str | Non
                     raw, _ = winreg.QueryValueEx(k, value_name)
                     if not raw:
                         continue
-                    base = Path(str(raw).replace("/", "\\"))
+                    base = Path(str(raw).replace("/", "\\").strip('"'))
                     if base.is_file():
                         return str(base)
                     for name in exe_names:
@@ -563,6 +825,20 @@ def _find_from_shortcuts(keywords: list[str], excludes: list[str] | None = None)
     return fallback_match
 
 
+def _find_from_local_appdata(local_rel_paths: list[str]) -> str | None:
+    if not IS_WINDOWS or not local_rel_paths:
+        return None
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    if not local_app:
+        return None
+    base = Path(local_app)
+    for rel in local_rel_paths:
+        cand = base / rel
+        if cand.is_file():
+            return str(cand)
+    return None
+
+
 def _find_from_common_dirs(rel_paths: list[str]) -> str | None:
     if not IS_WINDOWS:
         return None
@@ -586,20 +862,41 @@ def resolve_app_target(app_id: str, custom_path: str | None = None) -> tuple[str
         return None, "unknown"
 
     found = (
-        _find_from_registry(profile["reg_keys"])
+        _find_from_registry(profile.get("reg_keys", []))
+        or _find_from_local_appdata(profile.get("local_rel_paths", []))
         or _find_from_uninstall_registry(
             profile.get("uninstall_names", []),
             profile.get("exe_candidates", []),
             profile.get("uninstall_exclude"),
         )
-        or _find_from_common_dirs(profile["exe_rel_paths"])
-        or _find_from_shortcuts(profile["shortcut_keywords"], profile.get("shortcut_exclude"))
+        or _find_from_common_dirs(profile.get("exe_rel_paths", []))
+        or _find_from_shortcuts(profile.get("shortcut_keywords", []), profile.get("shortcut_exclude"))
     )
     if found:
         return found, "path"
     if profile.get("uri"):
         return profile["uri"], "uri"
     return None, "not_found"
+
+
+def extract_app_icon_png(app_id: str, custom_path: str | None = None) -> bytes | None:
+    """提取本机已安装应用的真实官方 PNG 图标（内存缓存，纯离线）。"""
+    key = f"{app_id.lower()}:{custom_path or ''}"
+    with _ICON_CACHE_LOCK:
+        if key in _ICON_CACHE:
+            return _ICON_CACHE[key]
+
+    target, mode = resolve_app_target(app_id, custom_path=custom_path)
+    png_bytes: bytes | None = None
+    if target and mode == "path":
+        try:
+            png_bytes = _extract_file_icon_png(target, out_size=48)
+        except Exception:
+            png_bytes = None
+
+    with _ICON_CACHE_LOCK:
+        _ICON_CACHE[key] = png_bytes
+    return png_bytes
 
 
 def launch_app(app_id: str, custom_path: str | None = None) -> str:
@@ -615,13 +912,10 @@ def launch_app(app_id: str, custom_path: str | None = None) -> str:
             f"未自动找到 {display}，可在 config.json 为该按钮添加 \"path\": \"你的exe路径\""
         )
 
-    # 1) 真实 .exe：直接独立进程启动（零 COM 依赖，最稳定）
     if mode == "path" and target.lower().endswith(".exe"):
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         subprocess.Popen([target], cwd=str(Path(target).parent), creationflags=flags, close_fds=True)
         return f"正在启动 {display}"
 
-    # 2) .lnk 快捷方式或 URI 协议：交给 explorer.exe 桌面壳进程打开，避免后台线程 COM 报错
     subprocess.Popen(["explorer.exe", target], close_fds=True)
     return f"正在启动 {display}"
-

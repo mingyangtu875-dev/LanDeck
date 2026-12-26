@@ -3,276 +3,522 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor" />
+  <meta name="theme-color" content="#F5F5F7" id="metaThemeColor" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="metaStatusBar" />
+  <meta name="apple-mobile-web-app-title" content="LanDeck" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
   <title>LanDeck</title>
-  <link rel="stylesheet" href="/static/style.css?v=30" />
+  <link rel="stylesheet" href="/static/style.css?v=111" />
 </head>
 <body>
-  <!-- 柔和的苹果流体背景光晕 -->
-  <div class="ambient-bg" aria-hidden="true">
-    <span class="orb orb-1"></span>
-    <span class="orb orb-2"></span>
-    <span class="orb orb-3"></span>
-  </div>
+  <div class="app-shell" id="appShell">
+    <!-- 主应用层（抽屉弹出时柔和微缩 scale-back） -->
+    <div class="app-layer" id="appLayer">
 
-  <!-- 顶部毛玻璃导航栏 -->
-  <header class="topbar">
-    <div class="status-capsule">
-      <span class="status-dot" id="statusDot"></span>
-      <div class="status-meta">
-        <div class="status-row">
-          <span class="brand-name">LanDeck</span>
-          <span class="host-pill" id="hostName">连接中</span>
-          <span class="ver-pill" id="appVersion"></span>
-        </div>
-        <div class="active-win" id="activeWindow">等待同步前台窗口…</div>
-      </div>
-    </div>
+      <!-- 页面栈（支持 iOS 原生右推子页面） -->
+      <div class="main-stack" id="mainStack">
+        <main class="root-pages" id="rootPages">
 
-    <div class="top-actions">
-      <button class="circle-btn" id="themeBtn" aria-label="切换浅色或深色外观" title="切换外观">
-        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-        </svg>
-        <svg id="themeIconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-        </svg>
-      </button>
-      <button class="circle-btn" id="pinBtn" aria-label="配对码设置" title="配对码">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="3"/>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-        </svg>
-      </button>
-    </div>
-  </header>
+          <!-- ==================== TAB 1: 控制（极简纯净） ==================== -->
+          <section class="page active" id="page-control" aria-label="Control">
+            <!-- 极简一行顶栏：三态状态点 + 设备名 | 唯一键盘按钮 -->
+            <header class="status-header">
+              <button class="status-trigger fx-btn" id="btnConnDetail" type="button">
+                <span class="status-dot connecting" id="statusDot"></span>
+                <span class="status-title" id="headerStatusTitle">LanDeck · 连接中</span>
+              </button>
 
-  <!-- 主内容区 -->
-  <main class="viewport">
-    <!-- TAB 1: 控制中心 (Control Center) -->
-    <section class="tab-panel active" id="tab-deck">
-      <!-- 媒体快捷胶囊 -->
-      <div class="glass-card media-dock">
-        <button class="media-btn" data-quick="volume_mute" title="静音">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-        </button>
-        <button class="media-btn" data-quick="volume_down" title="音量减">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-        </button>
-        <button class="media-btn play" data-quick="play_pause" title="播放 / 暂停">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13l11-6.5-11-6.5z"/></svg>
-        </button>
-        <button class="media-btn" data-quick="volume_up" title="音量加">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        </button>
-        <button class="media-btn" data-quick="next" title="下一首">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-        </button>
-      </div>
+              <button class="kb-icon-btn fx-btn" id="btnOpenKeyboard" type="button" aria-label="Keyboard">
+                <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10"/></svg>
+              </button>
+            </header>
 
-      <!-- iOS 分段控制器 -->
-      <div class="segmented-control" id="catTabs"></div>
-
-      <!-- Control Center 圆角磁贴网格 -->
-      <div class="deck-grid" id="deckGrid"></div>
-    </section>
-
-    <!-- TAB 2: 触控板 (Trackpad + 专属滚轮条) -->
-    <section class="tab-panel" id="tab-pad">
-      <div class="pad-header">
-        <span class="pad-caption">左侧单指控鼠 · 右侧滚轮条单指上下滑</span>
-        <label class="sens-pill">
-          <span>灵敏度 <b id="sensVal">3.2</b></span>
-          <input type="range" id="sensSlider" min="1.5" max="6.5" step="0.2" value="3.2" />
-        </label>
-      </div>
-
-      <div class="pad-stage">
-        <div class="trackpad glass-card" id="trackpad">
-          <span class="trackpad-watermark">Trackpad</span>
-        </div>
-
-        <!-- 专属液态玻璃滚轮滑条（100% 稳定兼容所有安卓浏览器） -->
-        <div class="scroll-dock glass-card">
-          <button class="wheel-step-btn" id="btnScrollUp" title="向上滚动">▲</button>
-          <div class="wheel-strip" id="wheelStrip">
-            <span class="wheel-label">滚轮</span>
-            <div class="wheel-ticks" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <!-- 断联横幅（仅断线时显示） -->
+            <div class="offline-banner hidden" id="offlineBanner" role="alert">
+              <span class="offline-text" data-i18n="offlineMsg">连接已断开，按键暂不可用</span>
+              <button class="offline-retry fx-btn" id="btnOfflineRetry" type="button" data-i18n="retryNow">立即重连</button>
             </div>
-          </div>
-          <button class="wheel-step-btn" id="btnScrollDown" title="向下滚动">▼</button>
-        </div>
+
+            <!-- 纯净大触控板（占可用屏高 ~68–70%，零 backdrop-filter，ProMotion 120Hz） -->
+            <div class="pad-stage">
+              <div class="trackpad" id="trackpad" role="application" aria-label="Trackpad">
+                <span class="tp-hint" id="tpHint" data-i18n="tpHint">单指移动 · 轻点左键 · 双指滚动</span>
+              </div>
+
+              <!-- 右侧极细单指滚轮轨（26px 隐形克制，触摸高亮） -->
+              <div class="scroll-rail" id="scrollRail" aria-label="Scroll rail">
+                <div class="rail-ticks" aria-hidden="true">
+                  <span></span>
+                  <span class="accent-tick"></span>
+                  <span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 唯一 1 排连体 4 键：左键 | 播放/暂停 | 音量抽屉 | 右键 -->
+            <div class="joined-bar control-bar">
+              <button class="joined-btn fx-btn" id="btnLeftClick" type="button" data-i18n="mLeft">左键</button>
+              <button class="joined-btn fx-btn accent-text" data-quick="play_pause" type="button" aria-label="Play / Pause">
+                <svg class="ic" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </button>
+              <button class="joined-btn fx-btn" id="btnQuickVol" type="button" aria-label="Volume">
+                <svg class="ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+              </button>
+              <button class="joined-btn fx-btn" id="btnRightClick" type="button" data-i18n="mRight">右键</button>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 2: 快捷（Hub + 子页面架构） ==================== -->
+          <section class="page scrollable" id="page-shortcuts" aria-label="Shortcuts">
+            <div class="page-head">
+              <h1 class="page-title" data-i18n="sTitle">快捷</h1>
+            </div>
+
+            <!-- 顶部：2 个 0.5 秒救命直达键（不进子页，严禁二次确认） -->
+            <div class="rescue-grid">
+              <button class="surf rescue-btn boss-btn fx-btn" data-btn-id="boss_key" data-show-check="1" type="button">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                <span data-i18n="dBoss">防查寝老板键</span>
+              </button>
+              <button class="surf rescue-btn fx-btn" data-btn-id="lock_pc" data-show-check="1" type="button">
+                <svg class="ic muted-ic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span data-i18n="dLock">一键锁屏</span>
+              </button>
+            </div>
+
+            <!-- 中部：3 大子页面分组列表卡片（点击右推进入子页面） -->
+            <div class="surf hub-list">
+              <button class="hub-row fx-btn" data-open-sub="websites" type="button">
+                <div class="hub-left">
+                  <svg class="ic accent-text" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  <div class="hub-meta">
+                    <div class="hub-title" data-i18n="subWebTitle">常用网站直达</div>
+                    <div class="hub-sub" id="subWebMeta">DeepSeek · 通义千问 · Bilibili 等 12 项</div>
+                  </div>
+                </div>
+                <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+
+              <button class="hub-row fx-btn" data-open-sub="apps" type="button">
+                <div class="hub-left">
+                  <svg class="ic accent-text" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                  <div class="hub-meta">
+                    <div class="hub-title" data-i18n="subAppTitle">桌面应用启动</div>
+                    <div class="hub-sub" id="subAppMeta">微信 · QQ · Steam · WorkBuddy 等 10 项</div>
+                  </div>
+                </div>
+                <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+
+              <button class="hub-row fx-btn" data-open-sub="system" type="button">
+                <div class="hub-left">
+                  <svg class="ic muted-ic" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                  <div class="hub-meta">
+                    <div class="hub-title" data-i18n="subSysTitle">系统与窗口效率</div>
+                    <div class="hub-sub" id="subSysMeta">截图 · 切窗 · 任务管理 · 保存等 10 项</div>
+                  </div>
+                </div>
+                <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+
+            <!-- 底部：2 张专属交互工具卡 -->
+            <div class="tool-grid">
+              <button class="surf tool-card fx-btn" id="btnOpenPpt" type="button">
+                <svg class="ic accent-text" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <div class="tool-label" data-i18n="sPpt">演示控制</div>
+                <div class="tool-sub" data-i18n="sPptSub">PPT 翻页 · 黑屏</div>
+              </button>
+
+              <button class="surf tool-card fx-btn" id="btnOpenDanmaku" type="button">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <div class="tool-label" data-i18n="sDm">桌面弹幕</div>
+                <div class="tool-sub" id="danmakuCardSub" data-i18n="sDmSub">透明穿透</div>
+              </button>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 3: 文件（极致紧凑三区） ==================== -->
+          <section class="page scrollable" id="page-files" aria-label="Files">
+            <div class="page-head">
+              <h1 class="page-title" data-i18n="fTitle">文件</h1>
+            </div>
+
+            <!-- 1. 发送文件到电脑 -->
+            <label class="surf transfer-card fx-btn" for="fileInput">
+              <input type="file" id="fileInput" multiple hidden />
+              <div class="transfer-meta">
+                <div class="card-title" data-i18n="fSend">发送文件到电脑</div>
+                <div class="card-sub" id="uploadStatus" data-i18n="fSendSub">原画直传 · 局域网零压缩</div>
+              </div>
+              <span class="upload-ic-wrap">
+                <svg class="ic accent-text" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+              </span>
+            </label>
+
+            <!-- 2. 电脑共享文件 -->
+            <div class="section-block">
+              <div class="section-row">
+                <span class="section-label" data-i18n="fDir">电脑共享文件</span>
+                <div class="section-actions">
+                  <button class="text-btn fx-btn" id="btnOpenUploads" type="button" data-i18n="fOpenDir">打开目录</button>
+                  <button class="text-btn accent-text fx-btn" id="btnRefreshFiles" type="button" data-i18n="fRef">刷新</button>
+                </div>
+              </div>
+              <div class="surf file-list-card" id="fileList"></div>
+            </div>
+
+            <!-- 3. 通用剪贴板（默认单行紧凑，聚焦自动展开） -->
+            <div class="surf clip-card">
+              <div class="clip-head">
+                <span class="card-title" data-i18n="fClip">通用剪贴板</span>
+                <div class="clip-quick-acts">
+                  <button class="text-btn fx-btn" id="btnPullClip" type="button" data-i18n="fPull">拉取</button>
+                  <button class="text-btn accent-text fx-btn" id="btnPushClip" type="button" data-i18n="fPush">发送</button>
+                </div>
+              </div>
+              <textarea class="clip-input" id="clipText" rows="1" placeholder="粘贴文本以双向同步…"></textarea>
+              <div class="clip-foot hidden" id="clipFoot">
+                <button class="text-btn fx-btn" id="btnCopyLocal" type="button" data-i18n="fCopyPhone">复制到手机</button>
+                <button class="text-btn muted-text fx-btn" id="btnClearClip" type="button" data-i18n="fClear">清空</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 4: 设置（精简 3 组） ==================== -->
+          <section class="page scrollable" id="page-settings" aria-label="Settings">
+            <div class="page-head">
+              <h1 class="page-title" data-i18n="stTitle">设置</h1>
+            </div>
+
+            <!-- 分组 1：连接与设备 -->
+            <div class="section-block">
+              <div class="section-label" data-i18n="stSecConnDev">连接与设备</div>
+              <div class="surf group-list">
+                <div class="group-row">
+                  <span data-i18n="stPc">当前电脑</span>
+                  <span class="row-val mono" id="setHostVal">--</span>
+                </div>
+                <div class="group-row">
+                  <span data-i18n="stConnState">连接状态</span>
+                  <span class="row-val" id="setConnVal">--</span>
+                </div>
+                <button class="group-row clickable fx-btn" id="btnSetReconnect" type="button">
+                  <span class="accent-text" data-i18n="stReconnect">重新连接</span>
+                  <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button class="group-row clickable fx-btn" id="btnSetManualPin" type="button">
+                  <span data-i18n="stManualPin">手动输入配对码</span>
+                  <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button class="group-row clickable fx-btn" id="btnOpenDevices" type="button">
+                  <span data-i18n="stDevices">已授权设备管理</span>
+                  <span class="row-right">
+                    <span class="row-val mono" id="setDevCount">0</span>
+                    <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 分组 2：触控板 -->
+            <div class="section-block">
+              <div class="section-label" data-i18n="stSecPad">触控板</div>
+              <div class="surf group-list">
+                <div class="group-slider">
+                  <div class="slider-head">
+                    <span data-i18n="stSens">触控板灵敏度</span>
+                    <div class="slider-right">
+                      <span class="mono row-val" id="sensVal">2.2</span>
+                      <button class="text-btn accent-text fx-btn" id="btnResetSens" type="button" data-i18n="stResetDef">恢复默认</button>
+                    </div>
+                  </div>
+                  <input class="range-input" type="range" id="sensSlider" min="1.0" max="5.0" step="0.1" value="2.2" />
+                  <div class="slider-hint" data-i18n="stSensHint">已针对 iPhone ProMotion 120Hz 优化时间速度曲线</div>
+                </div>
+
+                <div class="group-slider">
+                  <div class="slider-head">
+                    <span data-i18n="stScrollSpd">滚动速度</span>
+                    <span class="mono row-val" id="scrollVal">1.2</span>
+                  </div>
+                  <input class="range-input" type="range" id="scrollSlider" min="0.5" max="2.5" step="0.1" value="1.2" />
+                </div>
+
+                <button class="group-row clickable fx-btn" id="btnToggleRail" type="button">
+                  <span data-i18n="stRail">右侧单指滚轮条</span>
+                  <span class="row-val accent-text" id="setRailVal">开启</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 分组 3：外观、语言与关于 -->
+            <div class="section-block">
+              <div class="section-label" data-i18n="stSecGeneral">外观、语言与关于</div>
+              <div class="surf group-list">
+                <div class="group-seg-row">
+                  <span class="seg-row-label" data-i18n="stSecTheme">外观</span>
+                  <div class="seg-3" id="themeSeg">
+                    <button class="seg-opt fx-btn" data-theme-opt="light" type="button" data-i18n="thLight">浅色</button>
+                    <button class="seg-opt fx-btn" data-theme-opt="dark" type="button" data-i18n="thDark">深色</button>
+                    <button class="seg-opt fx-btn" data-theme-opt="system" type="button" data-i18n="thSystem">跟随系统</button>
+                  </div>
+                </div>
+
+                <div class="group-seg-row">
+                  <span class="seg-row-label" data-i18n="stSecLang">语言 / Language</span>
+                  <div class="seg-3" id="langSeg">
+                    <button class="seg-opt fx-btn" data-lang-opt="zh" type="button">简体中文</button>
+                    <button class="seg-opt fx-btn" data-lang-opt="en" type="button">English</button>
+                    <button class="seg-opt fx-btn" data-lang-opt="system" type="button" data-i18n="langSystem">跟随系统</button>
+                  </div>
+                </div>
+
+                <div class="group-row">
+                  <span data-i18n="stVer">版本号</span>
+                  <span class="row-val mono" id="setVerVal">v1.1.1</span>
+                </div>
+
+                <a class="group-row clickable fx-btn" href="https://github.com/mingyangtu875-dev/LanDeck" target="_blank" rel="noopener">
+                  <span>GitHub</span>
+                  <span class="row-right">
+                    <span class="row-val mono">mingyangtu875-dev/LanDeck</span>
+                    <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </a>
+              </div>
+            </div>
+
+            <footer class="about-foot">
+              <img class="about-logo" src="/static/icon.svg" alt="LanDeck" />
+              <div class="about-desc" data-i18n="aboutDesc">LanDeck · Local Network Companion</div>
+            </footer>
+          </section>
+        </main>
+
+        <!-- ==================== iOS 原生右推子页面容器 ==================== -->
+        <aside class="subpage" id="subpage" aria-hidden="true">
+          <header class="subpage-header">
+            <button class="sub-back-btn fx-btn" id="btnSubBack" type="button">
+              <svg class="ic-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+              <span data-i18n="nShort">快捷</span>
+            </button>
+            <span class="sub-title" id="subpageTitle">子页面</span>
+            <span class="sub-spacer"></span>
+          </header>
+          <div class="subpage-body" id="subpageBody"></div>
+        </aside>
       </div>
 
-      <div class="mouse-segment">
-        <button class="mouse-btn" id="btnLeftClick">左键</button>
-        <button class="mouse-btn mid" id="btnMidClick">中键</button>
-        <button class="mouse-btn" id="btnRightClick">右键</button>
-      </div>
-
-      <!-- iMessage 风格隔空输入栏 -->
-      <div class="composer-bar glass-card">
-        <input type="text" id="remoteTypeInput" placeholder="隔空打字（支持中文与语音输入）" />
-        <button class="capsule-btn subtle" id="btnRemoteType">输入</button>
-        <button class="capsule-btn primary" id="btnRemoteTypeEnter" title="输入并回车">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      <!-- ==================== 固定底部四栏导航（含平滑滑行胶囊指示器） ==================== -->
+      <nav class="bottom-nav" aria-label="Main navigation">
+        <div class="nav-indicator" id="navPill" aria-hidden="true"></div>
+        <button class="nav-item active" data-tab-idx="0" data-target="page-control" type="button">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+          <span data-i18n="nControl">控制</span>
         </button>
+        <button class="nav-item" data-tab-idx="1" data-target="page-shortcuts" type="button">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span data-i18n="nShort">快捷</span>
+        </button>
+        <button class="nav-item" data-tab-idx="2" data-target="page-files" type="button">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+          <span data-i18n="nFile">文件</span>
+        </button>
+        <button class="nav-item" data-tab-idx="3" data-target="page-settings" type="button">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span data-i18n="nSet">设置</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== 弹簧抽屉 1：隔空输入键盘 ==================== -->
+    <div class="sheet-backdrop closed" id="drawerKeyboard">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title" data-i18n="kbTitle">隔空输入</span>
+          <button class="sheet-done fx-btn" data-close-drawer="drawerKeyboard" type="button" data-i18n="done">完成</button>
+        </div>
+        <div class="kb-compose">
+          <input class="field-input" type="text" id="remoteTypeInput" placeholder="输入中文、英文或语音转文字…" autocomplete="off" />
+          <div class="kb-actions">
+            <button class="sub-btn fx-btn" id="btnRemoteType" type="button" data-i18n="kbSend">发送</button>
+            <button class="primary-btn fx-btn" id="btnRemoteTypeEnter" type="button" data-i18n="kbSendEnter">发送并回车</button>
+          </div>
+        </div>
+        <div class="joined-bar kb-keys">
+          <button class="joined-btn fx-btn" data-quick="backspace" type="button">Backspace</button>
+          <button class="joined-btn fx-btn" data-quick="enter" type="button">Enter</button>
+          <button class="joined-btn fx-btn" data-quick="esc" type="button">Esc</button>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <!-- TAB 3: 隔空投送 (AirDrop & Clipboard) -->
-    <section class="tab-panel" id="tab-drop">
-      <div class="glass-card sheet-card">
-        <div class="sheet-head">
-          <div class="sheet-title">
-            <span class="badge-dot blue"></span>
-            <span>通用剪贴板</span>
-          </div>
-          <div class="sheet-actions">
-            <button class="pill-action" id="btnPullClip">拉取</button>
-            <button class="pill-action primary" id="btnPushClip">发送到电脑</button>
-          </div>
+    <!-- ==================== 弹簧抽屉 2：音量与切歌 ==================== -->
+    <div class="sheet-backdrop closed" id="drawerVolume">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title" data-i18n="volTitle">音量与切歌</span>
+          <button class="sheet-done fx-btn" data-close-drawer="drawerVolume" type="button" data-i18n="done">完成</button>
         </div>
-        <textarea id="clipText" rows="4" placeholder="在此粘贴文本同步到 Windows，或点击「拉取」获取电脑当前剪贴板…"></textarea>
-        <div class="sheet-foot">
-          <button class="link-btn" id="btnCopyLocal">复制到手机</button>
-          <button class="link-btn muted-link" id="btnClearClip">清空</button>
+        <div class="joined-bar vol-bar">
+          <button class="joined-btn fx-btn" data-quick="volume_down" type="button" data-i18n="volDown">音量 -</button>
+          <button class="joined-btn fx-btn" data-quick="volume_mute" type="button" data-i18n="volMute">静音</button>
+          <button class="joined-btn fx-btn accent-text" data-quick="volume_up" type="button" data-i18n="volUp">音量 +</button>
+        </div>
+        <div class="joined-bar track-bar">
+          <button class="joined-btn fx-btn" data-quick="prev" type="button" data-i18n="prevTrack">上一首</button>
+          <button class="joined-btn fx-btn" data-quick="next" type="button" data-i18n="nextTrack">下一首</button>
         </div>
       </div>
+    </div>
 
-      <div class="glass-card sheet-card">
-        <div class="sheet-head">
-          <div class="sheet-title">
-            <span class="badge-dot green"></span>
-            <span>局域网隔空快传</span>
-          </div>
-          <button class="pill-action" id="btnOpenUploads">打开电脑目录</button>
+    <!-- ==================== 弹簧抽屉 3：PPT 演示控制 ==================== -->
+    <div class="sheet-backdrop closed" id="drawerPpt">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title" data-i18n="sPpt">演示控制</span>
+          <button class="sheet-done fx-btn" data-close-drawer="drawerPpt" type="button" data-i18n="done">完成</button>
         </div>
-
-        <label class="airdrop-zone" for="fileInput">
-          <input type="file" id="fileInput" multiple hidden />
-          <div class="airdrop-ring">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="17 8 12 3 7 8"/>
-              <line x1="12" y1="3" x2="12" y2="15"/>
-            </svg>
-          </div>
-          <div class="airdrop-title">选择文件或照片发送到电脑</div>
-          <div class="airdrop-sub" id="uploadStatus">局域网原画直传 · 零压缩 · 免流量</div>
-        </label>
-
-        <div class="list-header">
-          <span>共享文件夹 (uploads)</span>
-          <button class="link-btn" id="btnRefreshFiles">刷新</button>
+        <div class="ppt-main-grid">
+          <button class="ppt-big-btn fx-btn" data-btn-id="ppt_prev" type="button">
+            <svg class="ic-lg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            <span data-i18n="pptPrev">上一页</span>
+          </button>
+          <button class="ppt-big-btn primary fx-btn" data-btn-id="ppt_next" type="button">
+            <svg class="ic-lg" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            <span data-i18n="pptNext">下一页</span>
+          </button>
         </div>
-        <ul class="file-list" id="fileList">
-          <li class="empty">暂无文件，将文件放入电脑 uploads 目录即可下载</li>
-        </ul>
+        <div class="joined-bar ppt-sub-bar">
+          <button class="joined-btn fx-btn" data-btn-id="ppt_start" type="button" data-i18n="pptStart">从头放映</button>
+          <button class="joined-btn fx-btn" data-btn-id="ppt_current" type="button" data-i18n="pptCurrent">当前页</button>
+          <button class="joined-btn fx-btn" data-btn-id="ppt_black" type="button" data-i18n="pptBlack">黑屏</button>
+          <button class="joined-btn fx-btn danger-text" data-btn-id="ppt_exit" type="button" data-i18n="pptExit">退出</button>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <!-- TAB 4: 桌面弹幕 (Danmaku) -->
-    <section class="tab-panel" id="tab-fun">
-      <div class="glass-card sheet-card">
-        <div class="sheet-head">
-          <div class="sheet-title">
-            <span class="badge-dot purple"></span>
-            <span>桌面悬浮弹幕</span>
-          </div>
-          <span class="status-tag" id="danmakuBadge">检测中</span>
+    <!-- ==================== 弹簧抽屉 4：桌面弹幕 ==================== -->
+    <div class="sheet-backdrop closed" id="drawerDanmaku">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title" data-i18n="sDm">桌面弹幕</span>
+          <button class="sheet-done fx-btn" data-close-drawer="drawerDanmaku" type="button" data-i18n="done">完成</button>
         </div>
-        <p class="helper-text">发送的消息会从 Windows 屏幕顶部平滑飘过，自动鼠标穿透，不打断电脑操作。</p>
-
-        <div class="composer-bar inner">
-          <input type="text" id="danmakuInput" maxlength="60" placeholder="输入弹幕内容…" />
-          <button class="capsule-btn primary wide" id="btnSendDanmaku">发射</button>
+        <div class="dm-preview" id="dmPreview">
+          <span class="dm-preview-label" data-i18n="dmPreviewTag">桌面预览</span>
+          <span class="dm-preview-text" id="dmPreviewText">LanDeck</span>
         </div>
-
+        <div class="dm-compose">
+          <input class="field-input" type="text" id="danmakuInput" maxlength="60" placeholder="输入弹幕内容…" />
+          <button class="primary-btn fx-btn" id="btnSendDanmaku" type="button" data-i18n="dmFire">发射</button>
+        </div>
         <div class="swatch-row" id="colorPicker">
-          <button class="swatch active" data-color="#007AFF" style="background:#007AFF" title="Apple Blue"></button>
-          <button class="swatch" data-color="#30D158" style="background:#30D158" title="Green"></button>
-          <button class="swatch" data-color="#FF375F" style="background:#FF375F" title="Pink"></button>
-          <button class="swatch" data-color="#FF9F0A" style="background:#FF9F0A" title="Orange"></button>
-          <button class="swatch" data-color="#BF5AF2" style="background:#BF5AF2" title="Purple"></button>
-          <button class="swatch light-ring" data-color="#FFFFFF" style="background:#FFFFFF" title="White"></button>
+          <button class="swatch active" data-color="#2878E5" style="background:#2878E5" type="button" aria-label="Blue"></button>
+          <button class="swatch" data-color="#28B463" style="background:#28B463" type="button" aria-label="Green"></button>
+          <button class="swatch" data-color="#E53935" style="background:#E53935" type="button" aria-label="Red"></button>
+          <button class="swatch" data-color="#E67E22" style="background:#E67E22" type="button" aria-label="Orange"></button>
+          <button class="swatch" data-color="#8E5AF7" style="background:#8E5AF7" type="button" aria-label="Purple"></button>
+          <button class="swatch white-sw" data-color="#FFFFFF" style="background:#FFFFFF" type="button" aria-label="White"></button>
         </div>
+        <div class="preset-chips" id="presetChips"></div>
+      </div>
+    </div>
 
-        <div class="list-header"><span>快捷弹幕</span></div>
-        <div class="preset-chips" id="presetChips">
-          <button class="chip">别摸鱼了快去学习！</button>
-          <button class="chip">DDL 正在逼近</button>
-          <button class="chip">写代码辛苦了，喝口水</button>
-          <button class="chip">666666666</button>
-          <button class="chip">兄弟上号开黑吗？</button>
-          <button class="chip">注意查寝预警</button>
+    <!-- ==================== 弹簧抽屉 5：连接详情 ==================== -->
+    <div class="sheet-backdrop closed" id="drawerConn">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title" data-i18n="connTitle">连接详情</span>
+          <button class="sheet-done fx-btn" data-close-drawer="drawerConn" type="button" data-i18n="done">完成</button>
+        </div>
+        <div class="surf group-list">
+          <div class="group-row"><span data-i18n="stPc">当前电脑</span><span class="row-val mono" id="connHost">--</span></div>
+          <div class="group-row"><span data-i18n="connWin">前台窗口</span><span class="row-val truncate-val" id="connWindow">--</span></div>
+          <div class="group-row"><span data-i18n="stAuth">信任状态</span><span class="row-val ok-text" id="connAuth">--</span></div>
+        </div>
+        <div class="drawer-btn-row">
+          <button class="sub-btn fx-btn" id="btnConnRepair" type="button" data-i18n="stManualPin">手动输入配对码</button>
+          <button class="primary-btn fx-btn" id="btnConnReconnect" type="button" data-i18n="stReconnect">重新连接</button>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
 
-  <!-- 悬浮毛玻璃底部标签栏 (iOS Floating Tab Bar) -->
-  <div class="tabbar-wrap">
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-tab="tab-deck">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="7" rx="2"/>
-          <rect x="14" y="3" width="7" height="7" rx="2"/>
-          <rect x="3" y="14" width="7" height="7" rx="2"/>
-          <rect x="14" y="14" width="7" height="7" rx="2"/>
-        </svg>
-        <span>控制</span>
-      </button>
-      <button class="nav-item" data-tab="tab-pad">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="3"/>
-          <line x1="9" y1="16" x2="15" y2="16"/>
-        </svg>
-        <span>触控板</span>
-      </button>
-      <button class="nav-item" data-tab="tab-drop">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3v12"/>
-          <polyline points="7 8 12 3 17 8"/>
-          <path d="M4 15v2a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-2"/>
-        </svg>
-        <span>快传</span>
-      </button>
-      <button class="nav-item" data-tab="tab-fun">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-        </svg>
-        <span>弹幕</span>
-      </button>
-    </nav>
-  </div>
-
-  <!-- Apple 风格配对码弹窗 -->
-  <div class="modal hidden" id="pinModal">
-    <div class="modal-card">
-      <div class="modal-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="3"/>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-        </svg>
+    <!-- ==================== 弹簧抽屉 6：已授权设备管理（含二次确认） ==================== -->
+    <div class="sheet-backdrop closed" id="drawerDevices">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title" data-i18n="stDevices">已授权设备管理</span>
+          <button class="sheet-done fx-btn" data-close-drawer="drawerDevices" type="button" data-i18n="done">完成</button>
+        </div>
+        <div class="surf group-list" id="devicesList"></div>
       </div>
-      <h3>输入配对码</h3>
-      <p class="helper-text">请查看 Windows 托盘或配对页上的 4 位数字配对码</p>
-      <input type="text" inputmode="numeric" id="pinInput" maxlength="12" placeholder="4 位配对码" />
-      <button class="primary-block-btn" id="btnSavePin">连接电脑</button>
+    </div>
+
+    <!-- ==================== 轻量二次确认弹层（移除已授权设备） ==================== -->
+    <div class="confirm-mask hidden" id="confirmMask" role="dialog" aria-modal="true">
+      <div class="confirm-card">
+        <h3 class="confirm-title" id="confirmTitle">移除设备授权？</h3>
+        <p class="confirm-desc" id="confirmDesc">移除后该设备需要重新输入配对码才能连接。</p>
+        <div class="drawer-btn-row">
+          <button class="sub-btn fx-btn" id="btnConfirmCancel" type="button" data-i18n="cancel">取消</button>
+          <button class="primary-btn danger-bg fx-btn" id="btnConfirmOk" type="button" data-i18n="devRevoke">移除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== iOS 主屏冷启动：4 位配对盘（加固原生数字键盘唤起） ==================== -->
+    <div class="pair-overlay hidden" id="pairOverlay" role="dialog" aria-modal="true">
+      <div class="pair-panel">
+        <img class="pair-logo" src="/static/icon.svg" alt="LanDeck" />
+        <h2 class="pair-title" data-i18n="pairTitle">绑定电脑</h2>
+        <p class="pair-sub" data-i18n="pairSub">首次从主屏幕打开需输入 1 次配对码，验证后自动记住本机</p>
+
+        <div class="pin-boxes-wrap" id="pinBoxesWrap">
+          <div class="pin-boxes" id="pinBoxes" aria-hidden="true">
+            <span class="pin-box"></span>
+            <span class="pin-box"></span>
+            <span class="pin-box"></span>
+            <span class="pin-box"></span>
+          </div>
+          <input
+            class="pin-overlay-input"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="4"
+            autocomplete="one-time-code"
+            id="pinInput"
+            aria-label="4-digit PIN"
+          />
+        </div>
+
+        <div class="pair-feedback" id="pairFeedback"></div>
+
+        <button class="primary-block-btn fx-btn" id="btnSubmitPin" type="button" data-i18n="pairConnect">验证并永久信任本机</button>
+        <button class="text-btn muted-text pair-cancel hidden fx-btn" id="btnCancelPair" type="button" data-i18n="cancel">取消</button>
+      </div>
+    </div>
+
+    <!-- 灵动岛样式弹性 Toast -->
+    <div class="island-toast" id="toast" role="status" aria-live="polite">
+      <span class="toast-check" aria-hidden="true">✓</span>
+      <span id="toastTxt">已执行</span>
     </div>
   </div>
 
-  <!-- 灵动岛风格顶部轻提示 -->
-  <div class="toast" id="toast"></div>
-
-  <script src="/static/app.js?v=30"></script>
+  <script src="/static/app.js?v=111"></script>
 </body>
 </html>
