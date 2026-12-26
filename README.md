@@ -20,6 +20,10 @@
 **LanDeck** 是一款开源免费的局域网无线电脑控制工具（Python + FastAPI + WebSocket + Win32 原生控制 + PWA）。  
 **无需安装手机端 App、无需数据线、无需云端服务器与公网流量**——Windows 端双击单文件 `.exe` 静默常驻系统托盘，手机扫码一次即可永久绑定，添加到主屏幕即成原生质感控制中心。
 
+<p align="center">
+  <img src="assets/preview-ui.jpg" width="100%" alt="LanDeck 极简界面预览：无线触控板、快捷操作与局域网文件传输" />
+</p>
+
 ## ✨ 核心特性（v1.1.1）
 
 | 模块 | 亮点说明 |
@@ -34,6 +38,10 @@
 ---
 
 ## 🚀 快速开始
+
+<p align="center">
+  <img src="assets/quickstart-steps.jpg" width="100%" alt="LanDeck 三步上手：运行电脑端、首次扫码信任、添加到主屏幕" />
+</p>
 
 ### 方式一：直接下载绿色单文件 `.exe`（推荐普通用户）
 
