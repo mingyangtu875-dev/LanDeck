@@ -29,9 +29,11 @@ class DanmakuItem:
 class DesktopDanmakuEngine:
     """独立守护线程运行透明弹幕画布，主服务通过 send() 无阻塞投递弹幕。"""
 
+    # 选用极暗近黑色作为 Windows ColorKey 透明色，避免与纯黑描边阴影 (#111111) 冲突
     TRANSPARENT_KEY = "#010101"
 
     def __init__(self) -> None:
+        # 使用有界队列防止瞬间刷屏占满内存
         self._queue: queue.Queue[DanmakuItem] = queue.Queue(maxsize=50)
         self._started = False
         self._available = HAS_TK and sys.platform == "win32"
@@ -42,6 +44,7 @@ class DesktopDanmakuEngine:
         return self._available
 
     def start(self) -> None:
+        """懒启动 Tkinter 弹幕线程（Tk 事件循环必须驻留在创建它的同一线程中）。"""
         if not self._available or self._started:
             return
         self._started = True
@@ -49,6 +52,7 @@ class DesktopDanmakuEngine:
         self._thread.start()
 
     def send(self, text: str, color: str = "#00F5D4", size: int = 28) -> bool:
+        """清洗文本并无阻塞入队；空消息或队列已满时返回 False。"""
         clean = " ".join(text.strip().split())[:60]
         if not clean:
             return False
@@ -63,7 +67,7 @@ class DesktopDanmakuEngine:
             return False
 
     def _make_click_through(self, root: "tk.Tk") -> None:
-        """设置 Win32 WS_EX_LAYERED | WS_EX_TRANSPARENT 让弹幕窗口完全鼠标穿透。"""
+        """设置 Win32 WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW 实现鼠标穿透且不出现在 Alt+Tab。"""
         try:
             hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
             if not hwnd:
@@ -71,7 +75,7 @@ class DesktopDanmakuEngine:
             GWL_EXSTYLE = -20
             WS_EX_LAYERED = 0x00080000
             WS_EX_TRANSPARENT = 0x00000020
-            WS_EX_TOOLWINDOW = 0x00000080
+            WS_EX_TOOLWINDOW = 0x00000080  # 隐藏任务栏与 Alt+Tab 缩略图
             style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
             ctypes.windll.user32.SetWindowLongW(
                 hwnd,
@@ -82,10 +86,11 @@ class DesktopDanmakuEngine:
             pass
 
     def _run_loop(self) -> None:
+        """创建顶部 55% 屏高透明覆盖层，并以 ~60 FPS 逐帧驱动所有弹幕自右向左飘过。"""
         try:
             root = tk.Tk()
-            root.overrideredirect(True)
-            root.attributes("-topmost", True)
+            root.overrideredirect(True)  # 去除系统标题栏与边框
+            root.attributes("-topmost", True)  # 始终置顶覆盖其他应用窗口
             root.attributes("-transparentcolor", self.TRANSPARENT_KEY)
             root.configure(bg=self.TRANSPARENT_KEY)
 
@@ -103,11 +108,12 @@ class DesktopDanmakuEngine:
             )
             canvas.pack(fill="both", expand=True)
 
+            # 必须先完成窗口句柄初始化再注入 Win32 鼠标穿透样式
             root.update_idletasks()
             self._make_click_through(root)
 
             active: list[dict] = []
-            lanes = max(4, overlay_h // 56)
+            lanes = max(4, overlay_h // 56)  # 按 56px 轨道高度划分弹幕泳道，减少重叠
 
             def tick() -> None:
                 # 1. 拉取新弹幕

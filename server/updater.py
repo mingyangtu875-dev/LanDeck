@@ -26,6 +26,7 @@ GITHUB_PROXIES = (
 
 
 def parse_version(v: str) -> tuple[int, ...]:
+    """将 'v1.1.1' 或 '1.2.0-beta' 解析为可比较的整数元组 (1, 1, 1)。"""
     clean = v.strip().lstrip("vV")
     parts = []
     for token in clean.split("."):
@@ -35,6 +36,7 @@ def parse_version(v: str) -> tuple[int, ...]:
 
 
 def _fetch_json(url: str, timeout: float = 8.0) -> dict[str, Any]:
+    """使用标准库 urllib 请求 JSON 更新清单，附带 User-Agent 满足 GitHub API 要求。"""
     req = urllib.request.Request(
         url,
         headers={

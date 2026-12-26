@@ -29,6 +29,7 @@ def main() -> None:
     for icon_path in export_pwa_icons(WEB_DIR):
         print("      +", icon_path.name)
 
+    # PyInstaller 路径分隔符：Windows 用分号 ';'，类 Unix 用冒号 ':'
     sep = ";" if sys.platform == "win32" else ":"
     cmd = [
         sys.executable,
@@ -36,8 +37,8 @@ def main() -> None:
         "PyInstaller",
         "--noconfirm",
         "--clean",
-        "--onefile",
-        "--noconsole",
+        "--onefile",          # 打包为单文件绿色 .exe
+        "--noconsole",        # 隐藏黑色命令行窗口，通过系统托盘运行
         "--name",
         exe_name,
         "--icon",
@@ -46,7 +47,7 @@ def main() -> None:
         f"{WEB_DIR}{sep}web",
         "--add-data",
         f"{ROOT / 'server' / 'config.json'}{sep}server",
-        # FastAPI / Uvicorn / WebSocket / Tray hidden imports
+        # Uvicorn 动态按字符串加载协议/事件循环实现，需显式声明 hidden-import 防止打包遗漏
         "--hidden-import",
         "uvicorn.logging",
         "--hidden-import",

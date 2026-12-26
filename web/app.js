@@ -7,35 +7,36 @@
 // - iPhone ProMotion 120Hz True-dt Trackpad Engine + Zero-Rescan Token Auth
 // ============================================================================
 
-const DEFAULT_SENSITIVITY = 2.2;
-const DEFAULT_SCROLL_SPEED = 1.2;
+const DEFAULT_SENSITIVITY = 2.2;  // 针对 ProMotion 120Hz 曲线校准后的默认指针灵敏度
+const DEFAULT_SCROLL_SPEED = 1.2; // 默认滚轮速度倍率
 
+// 全局响应式运行时状态（持久化偏好存 localStorage，连接态随 WebSocket 实时更新）
 const state = {
-  token: "",
-  legacyPin: "",
-  authMode: "none",
-  deviceId: null,
-  hostname: "Windows",
-  mdnsHost: "",
-  activeWindow: "",
-  version: "1.1.1",
-  trustedCount: 0,
-  danmakuAvailable: true,
-  categories: [],
-  ws: null,
-  wsStatus: "connecting",
-  wsReconnectTimer: null,
-  themeMode: "light",
-  langMode: "zh",
-  lang: "zh",
+  token: "",                      // 永久设备信任 Token（存 localStorage.landeck_token）
+  legacyPin: "",                  // 兼容旧版遗留 PIN（启动时自动静默升级为永久 Token）
+  authMode: "none",               // 当前认证模式：token / pin / open / none
+  deviceId: null,                 // 本机在服务端 state.json 中的设备 ID
+  hostname: "Windows",            // 电脑主机名
+  mdnsHost: "",                   // mDNS 地址（如 Tutu.local）
+  activeWindow: "",               // 电脑当前前台窗口标题（由 WS 每 1.5s 增量推送）
+  version: "1.1.1",               // 服务端版本号
+  trustedCount: 0,                // 已授权设备总数
+  danmakuAvailable: true,         // 电脑端是否启用透明弹幕窗口
+  categories: [],                 // 从 /api/config 拉取的按钮分组数据
+  ws: null,                       // 当前 WebSocket 实例
+  wsStatus: "connecting",         // 连接三态：online / connecting / offline
+  wsReconnectTimer: null,         // 断线自动重连定时器句柄
+  themeMode: "light",             // 外观模式：light / dark / system（默认浅色）
+  langMode: "zh",                 // 语言模式：zh / en / system
+  lang: "zh",                     // 解析后的实际语言：zh / en
   sensitivity: DEFAULT_SENSITIVITY,
   scrollSpeed: DEFAULT_SCROLL_SPEED,
-  showScrollRail: true,
-  danmakuColor: "#2878E5",
-  lockoutTimer: null,
-  activeTabIdx: 0,
-  activeSubpage: null, // 'websites' | 'apps' | 'system' | null
-  pendingRevoke: null,
+  showScrollRail: true,           // 是否显示触控板右侧单指滚轮轨
+  danmakuColor: "#2878E5",        // 当前选中的弹幕颜色
+  lockoutTimer: null,             // 429 防爆破倒计时定时器
+  activeTabIdx: 0,                // 当前激活底栏索引（0 控制 / 1 快捷 / 2 文件 / 3 设置）
+  activeSubpage: null,            // 当前推入的子页面键：websites / apps / system / null
+  pendingRevoke: null,            // 待二次确认移除的设备对象
 };
 
 // ============================================================================
@@ -764,6 +765,13 @@ async function exchangePinForToken(pin, { silent = false } = {}) {
   }
 }
 
+/**
+ * 启动期认证编排（实现“扫码一次、永久免重扫”及 iOS 主屏首次冷启动优雅承接）：
+ * 1. URL 携带 ?pin=（扫码进入）-> 立刻擦除地址栏参数 -> 静默调用 /api/auth/pair 换取永久 Token
+ * 2. 已有 localStorage Token -> 直接拉取配置并建立 WebSocket
+ * 3. 仅有旧版 PIN -> 自动静默升级为永久 Token
+ * 4. 全空（如 iOS 添加到主屏幕后的独立沙箱首次冷启动）-> 探测 /api/health，若需鉴权则柔和弹出 4 位配对盘
+ */
 async function bootstrapAuth() {
   const params = new URLSearchParams(window.location.search);
   const urlPin = params.get("pin");
@@ -932,12 +940,20 @@ async function loadConfig() {
 // 7. iOS ProMotion 120Hz 触控板引擎 + 动效 #3 双层涟漪
 // ============================================================================
 
+/**
+ * iPhone ProMotion 120Hz 三段精密速度增益曲线（与屏幕刷新率完全解耦）：
+ * - 输入为逻辑像素速度 velocityPtPerMs（单位 pt/ms = dist / dt）
+ * - 微调精准区 (<= 0.14): 0.72 -> 1.00，过滤手指微抖，点小关闭按钮/文字光标更稳
+ * - 常规跟手区 (0.14 - 0.75): 1.00 -> 1.58，线性平滑接近 MacBook Force Touch 触控板
+ * - 快速跨屏区 (> 0.75): 指数渐近上限 ~2.90，单指轻扫即可跨 2K/4K 屏而不发飘
+ */
 function computeProMotionGain(velocityPtPerMs) {
   if (velocityPtPerMs <= 0.14) return 0.72 + (velocityPtPerMs / 0.14) * 0.28;
   if (velocityPtPerMs <= 0.75) return 1.0 + ((velocityPtPerMs - 0.14) / 0.61) * 0.58;
   return 1.58 + 1.32 * (1 - Math.exp(-(velocityPtPerMs - 0.75) * 1.15));
 }
 
+/** 发送滚轮步进量：优先走低延迟 WebSocket，断线时自动回退 HTTP /api/scroll 兜底。 */
 function sendScrollDelta(delta) {
   if (!delta) return;
   if (!sendWS({ type: "scroll", delta })) {
@@ -962,6 +978,7 @@ function bindTrackpad() {
   let maxTouchCount = 0;
   let isTwoFingerScrolling = false;
   let smoothVelocity = 0;
+  // 亚像素小数累加器：保留每次取整后的小数残差，保证慢速微移指针不会因截断丢失位移
   let pendingDx = 0;
   let pendingDy = 0;
   let remDx = 0;
@@ -1040,12 +1057,14 @@ function bindTrackpad() {
       movedDist += dist;
 
       const instV = dist / dt;
+      // 轻度 EMA 低通滤波消除触控芯片单帧采样抖动，同时延迟控制在 1 帧以内
       smoothVelocity = smoothVelocity * 0.35 + instV * 0.65;
       const gain = computeProMotionGain(smoothVelocity);
 
       pendingDx += rawDx * state.sensitivity * gain;
       pendingDy += rawDy * state.sensitivity * gain;
 
+      // 120Hz 低延迟直发：达到 ~7.5ms 间隔立刻发包，规避 Safari 默认 60Hz rAF 攒帧抖动
       if (now - lastSendTs >= 7.5) {
         flushMove(now);
       } else if (rafId === null) {
@@ -1169,6 +1188,10 @@ function bindTrackpad() {
 // 8. 快捷 Hub + iOS 原生右推子页面（32 项 + 真实本机图标 & 离线品牌 SVG）
 // ============================================================================
 
+/**
+ * 将后端下发的 config.json 按钮自动归入 3 个子页面桶（websites / apps / system），
+ * 同时兼容旧版 quick_launch / daily / study 分类结构，确保老用户自定义配置无缝可用。
+ */
 function getBuckets() {
   const websites = [];
   const apps = [];
@@ -1802,7 +1825,7 @@ function bindNavigationAndSettings() {
     closeSubpage();
   };
 
-  // 子页面左侧边缘右滑返回手势
+  // 子页面左侧边缘右滑返回手势（仅在距左边缘 <=32px 处起手且右滑 >55px 时触发，避免与纵向滚动冲突）
   const subEl = document.getElementById("subpage");
   let swipeStartX = null;
   let swipeStartY = null;

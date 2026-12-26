@@ -20,6 +20,7 @@ import uvicorn
 
 
 def _ensure_utf8_stdout() -> None:
+    """强制标准输出使用 UTF-8，避免 Windows GBK 控制台打印中文或二维码字符时报错。"""
     if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
         try:
             sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -28,12 +29,14 @@ def _ensure_utf8_stdout() -> None:
 
 
 def _is_port_in_use(port: int) -> bool:
+    """探测本机回环端口是否已被占用，用于实现单实例保护。"""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(0.3)
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
 def print_terminal_qr(url: str) -> None:
+    """利用 Unicode 半块字符（█ ▀ ▄）将两行二维码像素压缩为一行终端字符输出。"""
     if sys.stdout is None:
         return
     qr = qrcode.QRCode(border=1)
@@ -82,6 +85,7 @@ def main() -> None:
         except Exception:
             pass
 
+        # 仅在检测到“旧版本占着端口”且非静默启动时弹窗提示，防止双击新版却误看旧版页面
         if running_ver and running_ver != APP_VERSION and sys.platform == "win32" and not args.no_browser:
             ctypes.windll.user32.MessageBoxW(
                 0,
@@ -100,9 +104,11 @@ def main() -> None:
 
     os.environ["LANDECK_PORT"] = str(args.port)
 
+    # 延迟导入服务端模块，避免单实例命中提前退出时浪费 FastAPI/Uvicorn 加载时间
     from server import main as server_main
     from server.updater import APP_VERSION
 
+    # 初始化持久化配对码并自动校准开机自启路径
     pin = server_main.init_runtime_state(
         override_pin=args.pin,
         disable_pin=args.no_pin,
@@ -110,6 +116,7 @@ def main() -> None:
     )
     os.environ["LANDECK_PIN"] = pin
 
+    # 启动独立线程的透明鼠标穿透桌面弹幕浮窗
     if not args.no_danmaku:
         server_main.danmaku_engine.start()
 

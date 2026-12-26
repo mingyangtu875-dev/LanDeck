@@ -254,10 +254,12 @@ if IS_WINDOWS:
     shell32.SHGetFileInfoW.restype = ULONG_PTR
 
     def _send_inputs(inputs: list[INPUT]) -> None:
+        """批量将 Win32 INPUT 事件数组原子注入系统输入队列。"""
         arr = (INPUT * len(inputs))(*inputs)
         user32.SendInput(len(inputs), arr, ctypes.sizeof(INPUT))
 
     def move_mouse(dx: int, dy: int) -> None:
+        """相对位移移动鼠标指针（不指定 MOUSEEVENTF_ABSOLUTE，原生兼容多显示器与 DPI 缩放）。"""
         if dx == 0 and dy == 0:
             return
         inp = INPUT(
@@ -267,6 +269,7 @@ if IS_WINDOWS:
         _send_inputs([inp])
 
     def mouse_click(button: str = "left") -> None:
+        """模拟一次完整的鼠标按下+抬起（支持 left / right / middle）。"""
         flag_map = {
             "left": (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
             "right": (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
@@ -279,6 +282,7 @@ if IS_WINDOWS:
         ])
 
     def mouse_scroll(delta: int) -> None:
+        """模拟垂直滚轮（标准一格为 ±120，正数向上滚、负数向下滚；需转无符号 DWORD 传入 Win32）。"""
         if delta == 0:
             return
         wheel_data = ctypes.c_uint32(int(delta)).value
@@ -289,12 +293,14 @@ if IS_WINDOWS:
         _send_inputs([inp])
 
     def _key_event(vk: int, key_up: bool = False) -> INPUT:
+        """构造单个虚拟键事件，对方向键/Win 键/媒体键自动附加 KEYEVENTF_EXTENDEDKEY。"""
         flags = KEYEVENTF_KEYUP if key_up else 0
         if vk in EXTENDED_VKS:
             flags |= KEYEVENTF_EXTENDEDKEY
         return INPUT(type=INPUT_KEYBOARD, ki=KEYBDINPUT(wVk=vk, wScan=0, dwFlags=flags, time=0, dwExtraInfo=0))
 
     def tap_key(key_name: str, repeat: int = 1) -> None:
+        """点按指定按键（单次调用最多连发 20 次以防滥用）。"""
         vk = VK_MAP.get(key_name.lower())
         if vk is None:
             raise ValueError(f"Unsupported key: {key_name}")
@@ -302,6 +308,7 @@ if IS_WINDOWS:
             _send_inputs([_key_event(vk, False), _key_event(vk, True)])
 
     def press_hotkey(keys: Iterable[str]) -> None:
+        """按顺序同时按下组合键、短暂停留 30ms 后逆序释放（确保系统/应用可靠识别修饰键）。"""
         vks = []
         for k in keys:
             vk = VK_MAP.get(k.lower())
@@ -347,6 +354,7 @@ if IS_WINDOWS:
         user32.LockWorkStation()
 
     def get_clipboard() -> str:
+        """读取 Windows 系统 Unicode 文本剪贴板（最多重试 5 次，规避剪贴板被其他软件短暂占用的竞态）。"""
         for _ in range(5):
             if user32.OpenClipboard(None):
                 break
@@ -368,6 +376,7 @@ if IS_WINDOWS:
             user32.CloseClipboard()
 
     def set_clipboard(text: str) -> None:
+        """写入 UTF-16LE 文本到系统剪贴板；SetClipboardData 成功后内存所有权交由系统管理，勿重复释放。"""
         data = (text + "\x00").encode("utf-16-le")
         for _ in range(5):
             if user32.OpenClipboard(None):
@@ -472,6 +481,7 @@ if IS_WINDOWS:
                 if hdc:
                     user32.ReleaseDC(None, hdc)
         finally:
+            # 严格释放 Win32 GDI 位图与图标句柄，防止长期运行发生 GDI 句柄泄漏
             if info.hbmColor:
                 gdi32.DeleteObject(info.hbmColor)
             if info.hbmMask:
@@ -853,7 +863,10 @@ def _find_from_common_dirs(rel_paths: list[str]) -> str | None:
 
 
 def resolve_app_target(app_id: str, custom_path: str | None = None) -> tuple[str | None, str]:
-    """解析应用可执行文件/快捷方式/URI，优先返回真实 .exe 路径。"""
+    """
+    多层探测桌面应用启动目标，返回 (目标路径或 URI, 模式)：
+    优先级：用户自定义 path -> 应用专属注册表 -> LocalAppData -> 卸载注册表 -> 常见盘符目录 -> 开始菜单/桌面快捷方式 -> URI 协议
+    """
     if custom_path and Path(custom_path).exists():
         return custom_path, "path"
 

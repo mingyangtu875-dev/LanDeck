@@ -46,16 +46,19 @@ from .state import StateStore
 
 
 def is_frozen() -> bool:
+    """判断当前是否以 PyInstaller 单文件 .exe 形态运行。"""
     return bool(getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"))
 
 
 def get_resource_dir() -> Path:
+    """只读静态资源根目录（单文件模式指向临时解压目录 _MEIPASS，源码模式指向项目根目录）。"""
     if is_frozen():
         return Path(sys._MEIPASS)  # type: ignore[attr-defined]
     return Path(__file__).resolve().parent.parent
 
 
 def get_runtime_dir() -> Path:
+    """可写运行数据目录（用于存放用户可编辑的 config.json、state.json 与 uploads/）。"""
     if is_frozen():
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent.parent
@@ -66,10 +69,12 @@ RUNTIME_DIR = get_runtime_dir()
 WEB_DIR = RESOURCE_DIR / "web"
 UPLOAD_DIR = RUNTIME_DIR / "uploads"
 BUNDLED_CONFIG_PATH = RESOURCE_DIR / "server" / "config.json"
+# 单文件模式下优先读取 .exe 同级目录的外部 config.json，方便用户自定义按钮且升级不覆盖
 CONFIG_PATH = (RUNTIME_DIR / "config.json") if is_frozen() else BUNDLED_CONFIG_PATH
 STATE_PATH = RUNTIME_DIR / "state.json"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+# 首次运行单文件 .exe 时，自动释放内置默认按键配置到同级目录
 if is_frozen() and not CONFIG_PATH.exists() and BUNDLED_CONFIG_PATH.exists():
     try:
         shutil.copy2(BUNDLED_CONFIG_PATH, CONFIG_PATH)
@@ -127,12 +132,14 @@ def get_lan_ip() -> str:
 
 
 def load_deck_config() -> dict[str, Any]:
+    """每次请求实时读取按键配置，用户编辑保存 config.json 后无需重启即可生效。"""
     target = CONFIG_PATH if CONFIG_PATH.exists() else BUNDLED_CONFIG_PATH
     with target.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def build_button_index(cfg: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """将多分组按钮展平为 {button_id: button_cfg} 字典，方便 O(1) 查找执行。"""
     index: dict[str, dict[str, Any]] = {}
     for cat in cfg.get("categories", []):
         for btn in cat.get("buttons", []):
@@ -141,6 +148,7 @@ def build_button_index(cfg: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def generate_qr_svg(data: str) -> str:
+    """将配对 URL 渲染为纯矢量 SVG 二维码，确保高分屏下任意缩放依然锐利。"""
     img = qrcode.make(data, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=2)
     buf = io.BytesIO()
     img.save(buf)
@@ -148,7 +156,7 @@ def generate_qr_svg(data: str) -> str:
 
 
 # ==========================================================================
-# 防爆破限流器：连续 5 次认证失败触发 60 秒冷却锁 (HTTP 429)
+# 防爆破限流器：按客户端 IP 统计连续认证失败次数，错 5 次锁定 60 秒 (HTTP 429)
 # ==========================================================================
 
 MAX_AUTH_FAILURES = 5
@@ -156,6 +164,8 @@ AUTH_LOCKOUT_SECONDS = 60.0
 
 
 class AuthRateLimiter:
+    """内存级防爆破限流器：验证通过立即清空计数，冷却到期自动解锁。"""
+
     def __init__(self, max_failures: int = MAX_AUTH_FAILURES, lock_seconds: float = AUTH_LOCKOUT_SECONDS) -> None:
         self.max_failures = max_failures
         self.lock_seconds = lock_seconds
@@ -163,6 +173,7 @@ class AuthRateLimiter:
         self._records: dict[str, dict[str, float]] = {}
 
     def check_locked(self, client_ip: str) -> int:
+        """查询当前 IP 是否处于冷却锁定期；若锁定返回剩余秒数，否则返回 0。"""
         now = time.monotonic()
         with self._lock:
             rec = self._records.get(client_ip)
@@ -325,6 +336,7 @@ async def _capture_loop() -> None:
 
 @app.middleware("http")
 async def disable_web_cache(request: Request, call_next):
+    """禁止手机浏览器缓存前端静态页面与脚本，确保升级新版后刷新即刻生效。"""
     response = await call_next(request)
     if request.url.path in ("/", "/manifest.json") or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
@@ -373,6 +385,7 @@ class UpdateApplyRequest(BaseModel):
 
 
 def execute_button(btn: dict[str, Any]) -> str:
+    """统一分派 config.json 中定义的宏按键动作（老板键 / 锁屏 / 按键 / 组合键 / 网页 / 应用）。"""
     action = btn.get("action")
     if action == "boss_key":
         win_control.boss_key()
@@ -1028,6 +1041,7 @@ async def list_files() -> dict[str, Any]:
 
 @app.post("/api/upload", dependencies=[Depends(verify_auth)])
 async def upload_file(file: UploadFile = File(...)) -> dict[str, Any]:
+    """流式接收手机上传的原画照片/文件到 uploads/，自动清洗文件名防路径穿越并处理重名。"""
     raw_name = Path(file.filename or "upload.bin").name
     safe_name = raw_name.replace("..", "_").strip() or "upload.bin"
     dest = UPLOAD_DIR / safe_name
@@ -1049,6 +1063,7 @@ async def upload_file(file: UploadFile = File(...)) -> dict[str, Any]:
 
 @app.get("/api/files/{filename}", dependencies=[Depends(verify_auth)])
 async def download_file(filename: str) -> Response:
+    """提供 uploads/ 内单文件下载，通过 resolve() 校验父目录严格防路径穿越。"""
     safe_name = Path(filename).name
     target = (UPLOAD_DIR / safe_name).resolve()
     if target.parent != UPLOAD_DIR.resolve() or not target.is_file():
@@ -1068,6 +1083,11 @@ async def websocket_endpoint(
     token: str | None = Query(default=None),
     pin: str | None = Query(default=None),
 ) -> None:
+    """
+    低延迟 WebSocket 通道（承载 120Hz 触控板移动/点击/滚轮指令 + 实时推送前台窗口标题）：
+    - 鉴权失败关闭码 4001（前端弹出配对盘）；触发防爆破限流关闭码 4029（前端显示冷却倒计时）
+    - 支持的消息类型：move(dx, dy) / click(button) / scroll(delta) / ping
+    """
     ip = (ws.client.host if ws.client else "") or "unknown"
     if SERVER_PIN:
         if auth_limiter.check_locked(ip) > 0:
@@ -1089,6 +1109,7 @@ async def websocket_endpoint(
     connected_clients.add(ws)
 
     async def push_window_title() -> None:
+        """每 1.5 秒轮询一次 Windows 当前前台窗口标题，仅在变化时主动推送给手机端。"""
         last_title = None
         while True:
             title = win_control.get_active_window_title()

@@ -173,6 +173,7 @@ button {
   overflow: hidden;
 }
 
+/* 桌面端居中展示（最大 430px 硬件框体，避免宽屏下手机界面被拉宽变形） */
 @media (min-width: 520px) {
   body {
     background: var(--shell-backdrop);
@@ -1415,6 +1416,7 @@ button {
 
 .pin-box.active { border-color: var(--accent); }
 
+/* 透明原生输入框铺满 4 位配对框上方：16px 字号可防止 iOS Safari 聚焦时自动放大页面 */
 .pin-overlay-input {
   position: absolute;
   inset: 0;

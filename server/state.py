@@ -29,10 +29,12 @@ MAX_TRUSTED_DEVICES = 50
 
 
 def _now_iso() -> str:
+    """返回精确到秒的本地 ISO 时间字符串，用于记录设备创建时间与最近活跃时间。"""
     return datetime.datetime.now().replace(microsecond=0).isoformat()
 
 
 def _generate_pin(exclude: str = "") -> str:
+    """使用密码学安全随机源生成 4 位数字配对码，尽量避免与旧码重复。"""
     for _ in range(20):
         candidate = f"{random.SystemRandom().randint(1000, 9999)}"
         if candidate != exclude:
@@ -46,6 +48,7 @@ def _get_autostart_command(root_dir: Path) -> str:
         exe_path = Path(sys.executable).resolve()
         return f'"{exe_path}" --no-browser'
 
+    # 源码开发模式下优先使用 pythonw.exe 避免开机弹出黑色命令行窗口
     py_exe = Path(sys.executable).resolve()
     pyw_exe = py_exe.with_name("pythonw.exe")
     runner = pyw_exe if pyw_exe.is_file() else py_exe
@@ -54,6 +57,7 @@ def _get_autostart_command(root_dir: Path) -> str:
 
 
 def _read_registry_autostart() -> str | None:
+    """读取当前用户注册表 Run 项中的 LanDeck 启动命令（无需管理员权限）。"""
     if sys.platform != "win32" or winreg is None:
         return None
     try:
@@ -65,6 +69,7 @@ def _read_registry_autostart() -> str | None:
 
 
 def _write_registry_autostart(enabled: bool, command: str) -> tuple[bool, str]:
+    """写入或移除 HKCU 开机自启项，完全免 UAC 弹窗。"""
     if sys.platform != "win32" or winreg is None:
         return False, "仅 Windows 系统支持开机自启"
     try:
@@ -126,6 +131,7 @@ class StateStore:
         return data
 
     def _save_unlocked(self, data: dict[str, Any] | None = None) -> None:
+        """原子写盘：先写入临时文件再 os.replace 覆盖，防止异常断电导致 state.json 损坏。"""
         payload = data if data is not None else self._data
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".json.tmp")
@@ -133,6 +139,7 @@ class StateStore:
         os.replace(tmp, self.path)
 
     def get_pin(self) -> str:
+        """获取持久化 4 位配对码；若缺失则自动生成并落盘。"""
         with self._lock:
             pin = str(self._data.get("pin") or "").strip()
             if not pin:
@@ -153,6 +160,7 @@ class StateStore:
             return new_pin
 
     def issue_token(self, device_name: str = "Mobile Browser") -> dict[str, Any]:
+        """为新配对的手机签发 32 字节加密随机 Token，并保留最近 50 台设备记录。"""
         clean_name = (device_name or "Mobile Browser").strip()[:60] or "Mobile Browser"
         now = _now_iso()
         entry = {
@@ -171,6 +179,7 @@ class StateStore:
         return dict(entry)
 
     def verify_token(self, candidate: str) -> dict[str, Any] | None:
+        """使用常量时间比对校验设备 Token，并按 60 秒节流刷新 last_seen 避免频繁写盘。"""
         if not candidate or len(candidate) < 16:
             return None
         with self._lock:
@@ -179,6 +188,7 @@ class StateStore:
                 if stored and secrets.compare_digest(stored, candidate):
                     dev_id = str(dev.get("id") or "")
                     now_mono = time.monotonic()
+                    # 每台设备最多每 60 秒落盘一次最近活跃时间，避免高频鼠标/接口请求拖慢磁盘
                     if now_mono - self._last_seen_flush.get(dev_id, 0.0) >= 60.0:
                         dev["last_seen"] = _now_iso()
                         self._last_seen_flush[dev_id] = now_mono
@@ -195,6 +205,7 @@ class StateStore:
         return None
 
     def list_devices(self) -> list[dict[str, Any]]:
+        """返回脱敏后的已授权设备列表（绝不向前端暴露原始 token 字段）。"""
         with self._lock:
             return [
                 {

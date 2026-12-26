@@ -94,6 +94,7 @@ def create_app_icon_image(size: int = 256, *, full_bleed: bool = False) -> Image
 
 
 def save_ico(target_path: Path) -> Path:
+    """导出包含 16px–256px 全套分辨率的 Windows .ico 应用图标。"""
     target_path.parent.mkdir(parents=True, exist_ok=True)
     base = create_app_icon_image(256, full_bleed=False)
     sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
@@ -176,6 +177,7 @@ class LanDeckTray:
                 pass
 
     def _reset_pin(self, icon=None, item=None) -> None:
+        """在独立线程弹出 Windows 原生二次确认框，避免阻塞系统托盘消息循环。"""
         def _confirm_and_reset() -> None:
             if sys.platform == "win32":
                 # MB_YESNO (0x04) | MB_ICONQUESTION (0x20) | MB_TOPMOST (0x40000)
@@ -236,7 +238,9 @@ class LanDeckTray:
             self.stop()
 
     def run(self) -> None:
+        """构建动态托盘右键菜单并进入 pystray 主事件循环（须在主线程调用）。"""
         image = create_app_icon_image(64, full_bleed=False)
+        # 使用 lambda 动态文本与 checked 回调，保证重置 PIN 或切换自启后菜单即时刷新
         menu = pystray.Menu(
             pystray.MenuItem(f"LanDeck v{updater.APP_VERSION} · {self.lan_addr}", None, enabled=False),
             pystray.MenuItem(lambda item: f"固定配对码：{self.get_pin() or '未启用'}", None, enabled=False),
