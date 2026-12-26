@@ -1,0 +1,300 @@
+{
+  "update": {
+    "repo": "mingyangtu875-dev/LanDeck",
+    "manifest_url": ""
+  },
+  "categories": [
+    {
+      "id": "quick_launch",
+      "name": "常用直达",
+      "buttons": [
+        {
+          "id": "open_bilibili",
+          "label": "哔哩哔哩",
+          "sub": "B站网页",
+          "icon": "📺",
+          "accent": "pink",
+          "action": "open_url",
+          "url": "https://www.bilibili.com"
+        },
+        {
+          "id": "open_chaoxing",
+          "label": "学习通",
+          "sub": "网课签到",
+          "icon": "🎓",
+          "accent": "blue",
+          "action": "open_url",
+          "url": "https://i.chaoxing.com"
+        },
+        {
+          "id": "open_douyin",
+          "label": "抖音",
+          "sub": "短视频",
+          "icon": "🎵",
+          "accent": "rose",
+          "action": "open_url",
+          "url": "https://www.douyin.com"
+        },
+        {
+          "id": "app_wechat",
+          "label": "微信",
+          "sub": "桌面应用",
+          "icon": "💬",
+          "accent": "emerald",
+          "action": "launch_app",
+          "app": "wechat"
+        },
+        {
+          "id": "app_qq",
+          "label": "QQ",
+          "sub": "桌面应用",
+          "icon": "🐧",
+          "accent": "cyan",
+          "action": "launch_app",
+          "app": "qq"
+        },
+        {
+          "id": "app_steam",
+          "label": "Steam",
+          "sub": "游戏库",
+          "icon": "🎮",
+          "accent": "indigo",
+          "action": "launch_app",
+          "app": "steam"
+        },
+        {
+          "id": "open_github",
+          "label": "GitHub",
+          "sub": "代码仓库",
+          "icon": "🐙",
+          "accent": "slate",
+          "action": "open_url",
+          "url": "https://github.com"
+        },
+        {
+          "id": "open_deepseek",
+          "label": "DeepSeek",
+          "sub": "AI 助手",
+          "icon": "✨",
+          "accent": "violet",
+          "action": "open_url",
+          "url": "https://chat.deepseek.com"
+        },
+        {
+          "id": "open_music",
+          "label": "网易云音乐",
+          "sub": "听歌摸鱼",
+          "icon": "🎧",
+          "accent": "danger",
+          "action": "open_url",
+          "url": "https://music.163.com"
+        }
+      ]
+    },
+    {
+      "id": "daily",
+      "name": "日常摸鱼",
+      "buttons": [
+        {
+          "id": "boss_key",
+          "label": "防查寝老板键",
+          "sub": "静音 + 切桌面",
+          "icon": "🚨",
+          "accent": "danger",
+          "action": "boss_key"
+        },
+        {
+          "id": "lock_pc",
+          "label": "一键锁屏",
+          "sub": "离开座位",
+          "icon": "🔒",
+          "accent": "amber",
+          "action": "lock_screen"
+        },
+        {
+          "id": "screenshot",
+          "label": "系统截图",
+          "sub": "Win+Shift+S",
+          "icon": "📸",
+          "accent": "cyan",
+          "action": "hotkey",
+          "keys": ["win", "shift", "s"]
+        },
+        {
+          "id": "play_pause",
+          "label": "播放 / 暂停",
+          "sub": "音乐/视频",
+          "icon": "⏯️",
+          "accent": "emerald",
+          "action": "key",
+          "key": "media_play_pause"
+        },
+        {
+          "id": "prev_track",
+          "label": "上一首",
+          "sub": "切歌",
+          "icon": "⏮️",
+          "accent": "violet",
+          "action": "key",
+          "key": "media_prev"
+        },
+        {
+          "id": "next_track",
+          "label": "下一首",
+          "sub": "切歌",
+          "icon": "⏭️",
+          "accent": "violet",
+          "action": "key",
+          "key": "media_next"
+        },
+        {
+          "id": "alt_tab",
+          "label": "切换窗口",
+          "sub": "Alt + Tab",
+          "icon": "🪟",
+          "accent": "blue",
+          "action": "hotkey",
+          "keys": ["alt", "tab"]
+        },
+        {
+          "id": "task_mgr",
+          "label": "任务管理器",
+          "sub": "防卡死",
+          "icon": "📊",
+          "accent": "slate",
+          "action": "hotkey",
+          "keys": ["ctrl", "shift", "esc"]
+        },
+        {
+          "id": "close_tab",
+          "label": "关闭标签页",
+          "sub": "Ctrl + W",
+          "icon": "✖️",
+          "accent": "rose",
+          "action": "hotkey",
+          "keys": ["ctrl", "w"]
+        }
+      ]
+    },
+    {
+      "id": "ppt",
+      "name": "答辩 PPT",
+      "buttons": [
+        {
+          "id": "ppt_prev",
+          "label": "上一页",
+          "sub": "Left",
+          "icon": "⬅️",
+          "accent": "blue",
+          "action": "key",
+          "key": "left"
+        },
+        {
+          "id": "ppt_next",
+          "label": "下一页",
+          "sub": "Right",
+          "icon": "➡️",
+          "accent": "cyan",
+          "action": "key",
+          "key": "right"
+        },
+        {
+          "id": "ppt_start",
+          "label": "从头放映",
+          "sub": "F5",
+          "icon": "🎬",
+          "accent": "emerald",
+          "action": "key",
+          "key": "f5"
+        },
+        {
+          "id": "ppt_current",
+          "label": "当前页放映",
+          "sub": "Shift + F5",
+          "icon": "▶️",
+          "accent": "emerald",
+          "action": "hotkey",
+          "keys": ["shift", "f5"]
+        },
+        {
+          "id": "ppt_black",
+          "label": "黑屏暂停",
+          "sub": "按 B 切换",
+          "icon": "⬛",
+          "accent": "slate",
+          "action": "key",
+          "key": "b"
+        },
+        {
+          "id": "ppt_exit",
+          "label": "退出放映",
+          "sub": "ESC",
+          "icon": "🚪",
+          "accent": "rose",
+          "action": "key",
+          "key": "esc"
+        }
+      ]
+    },
+    {
+      "id": "study",
+      "name": "学习效率",
+      "buttons": [
+        {
+          "id": "copy",
+          "label": "复制",
+          "sub": "Ctrl + C",
+          "icon": "📋",
+          "accent": "blue",
+          "action": "hotkey",
+          "keys": ["ctrl", "c"]
+        },
+        {
+          "id": "paste",
+          "label": "粘贴",
+          "sub": "Ctrl + V",
+          "icon": "📥",
+          "accent": "cyan",
+          "action": "hotkey",
+          "keys": ["ctrl", "v"]
+        },
+        {
+          "id": "undo",
+          "label": "撤销",
+          "sub": "Ctrl + Z",
+          "icon": "↩️",
+          "accent": "amber",
+          "action": "hotkey",
+          "keys": ["ctrl", "z"]
+        },
+        {
+          "id": "save",
+          "label": "保存文档",
+          "sub": "Ctrl + S",
+          "icon": "💾",
+          "accent": "emerald",
+          "action": "hotkey",
+          "keys": ["ctrl", "s"]
+        },
+        {
+          "id": "fullscreen",
+          "label": "全屏切换",
+          "sub": "F11",
+          "icon": "🖥️",
+          "accent": "violet",
+          "action": "key",
+          "key": "f11"
+        },
+        {
+          "id": "new_tab",
+          "label": "新建标签页",
+          "sub": "Ctrl + T",
+          "icon": "➕",
+          "accent": "indigo",
+          "action": "hotkey",
+          "keys": ["ctrl", "t"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="appleBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38A3FF"/>
+      <stop offset="52%" stop-color="#007AFF"/>
+      <stop offset="100%" stop-color="#5856D6"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <!-- Apple squircle -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#appleBg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#gloss)"/>
+  <!-- Minimalist Control Center tiles + AirPlay/Deck symbol -->
+  <rect x="52" y="56" width="66" height="66" rx="18" fill="#FFFFFF" fill-opacity="0.94"/>
+  <rect x="138" y="56" width="66" height="66" rx="18" fill="#FFFFFF" fill-opacity="0.34"/>
+  <rect x="52" y="142" width="152" height="58" rx="18" fill="#FFFFFF" fill-opacity="0.94"/>
+  <!-- Play triangle inside top-left tile -->
+  <path d="M77 75l22 14-22 14V75z" fill="#007AFF"/>
+  <!-- Signal arcs inside top-right tile -->
+  <path d="M159 96a16 16 0 0 1 24 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="171" cy="105" r="4.5" fill="#FFFFFF"/>
+  <!-- Trackpad indicator bar inside bottom tile -->
+  <rect x="98" y="166" width="60" height="10" rx="5" fill="#007AFF" fill-opacity="0.85"/>
+</svg>

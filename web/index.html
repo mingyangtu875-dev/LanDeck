@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <title>LanDeck</title>
+  <link rel="stylesheet" href="/static/style.css?v=30" />
+</head>
+<body>
+  <!-- 柔和的苹果流体背景光晕 -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <!-- 顶部毛玻璃导航栏 -->
+  <header class="topbar">
+    <div class="status-capsule">
+      <span class="status-dot" id="statusDot"></span>
+      <div class="status-meta">
+        <div class="status-row">
+          <span class="brand-name">LanDeck</span>
+          <span class="host-pill" id="hostName">连接中</span>
+          <span class="ver-pill" id="appVersion"></span>
+        </div>
+        <div class="active-win" id="activeWindow">等待同步前台窗口…</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="circle-btn" id="themeBtn" aria-label="切换浅色或深色外观" title="切换外观">
+        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg id="themeIconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <button class="circle-btn" id="pinBtn" aria-label="配对码设置" title="配对码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="3"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="viewport">
+    <!-- TAB 1: 控制中心 (Control Center) -->
+    <section class="tab-panel active" id="tab-deck">
+      <!-- 媒体快捷胶囊 -->
+      <div class="glass-card media-dock">
+        <button class="media-btn" data-quick="volume_mute" title="静音">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button class="media-btn" data-quick="volume_down" title="音量减">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button class="media-btn play" data-quick="play_pause" title="播放 / 暂停">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13l11-6.5-11-6.5z"/></svg>
+        </button>
+        <button class="media-btn" data-quick="volume_up" title="音量加">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button class="media-btn" data-quick="next" title="下一首">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+      </div>
+
+      <!-- iOS 分段控制器 -->
+      <div class="segmented-control" id="catTabs"></div>
+
+      <!-- Control Center 圆角磁贴网格 -->
+      <div class="deck-grid" id="deckGrid"></div>
+    </section>
+
+    <!-- TAB 2: 触控板 (Trackpad + 专属滚轮条) -->
+    <section class="tab-panel" id="tab-pad">
+      <div class="pad-header">
+        <span class="pad-caption">左侧单指控鼠 · 右侧滚轮条单指上下滑</span>
+        <label class="sens-pill">
+          <span>灵敏度 <b id="sensVal">3.2</b></span>
+          <input type="range" id="sensSlider" min="1.5" max="6.5" step="0.2" value="3.2" />
+        </label>
+      </div>
+
+      <div class="pad-stage">
+        <div class="trackpad glass-card" id="trackpad">
+          <span class="trackpad-watermark">Trackpad</span>
+        </div>
+
+        <!-- 专属液态玻璃滚轮滑条（100% 稳定兼容所有安卓浏览器） -->
+        <div class="scroll-dock glass-card">
+          <button class="wheel-step-btn" id="btnScrollUp" title="向上滚动">▲</button>
+          <div class="wheel-strip" id="wheelStrip">
+            <span class="wheel-label">滚轮</span>
+            <div class="wheel-ticks" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <button class="wheel-step-btn" id="btnScrollDown" title="向下滚动">▼</button>
+        </div>
+      </div>
+
+      <div class="mouse-segment">
+        <button class="mouse-btn" id="btnLeftClick">左键</button>
+        <button class="mouse-btn mid" id="btnMidClick">中键</button>
+        <button class="mouse-btn" id="btnRightClick">右键</button>
+      </div>
+
+      <!-- iMessage 风格隔空输入栏 -->
+      <div class="composer-bar glass-card">
+        <input type="text" id="remoteTypeInput" placeholder="隔空打字（支持中文与语音输入）" />
+        <button class="capsule-btn subtle" id="btnRemoteType">输入</button>
+        <button class="capsule-btn primary" id="btnRemoteTypeEnter" title="输入并回车">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 3: 隔空投送 (AirDrop & Clipboard) -->
+    <section class="tab-panel" id="tab-drop">
+      <div class="glass-card sheet-card">
+        <div class="sheet-head">
+          <div class="sheet-title">
+            <span class="badge-dot blue"></span>
+            <span>通用剪贴板</span>
+          </div>
+          <div class="sheet-actions">
+            <button class="pill-action" id="btnPullClip">拉取</button>
+            <button class="pill-action primary" id="btnPushClip">发送到电脑</button>
+          </div>
+        </div>
+        <textarea id="clipText" rows="4" placeholder="在此粘贴文本同步到 Windows，或点击「拉取」获取电脑当前剪贴板…"></textarea>
+        <div class="sheet-foot">
+          <button class="link-btn" id="btnCopyLocal">复制到手机</button>
+          <button class="link-btn muted-link" id="btnClearClip">清空</button>
+        </div>
+      </div>
+
+      <div class="glass-card sheet-card">
+        <div class="sheet-head">
+          <div class="sheet-title">
+            <span class="badge-dot green"></span>
+            <span>局域网隔空快传</span>
+          </div>
+          <button class="pill-action" id="btnOpenUploads">打开电脑目录</button>
+        </div>
+
+        <label class="airdrop-zone" for="fileInput">
+          <input type="file" id="fileInput" multiple hidden />
+          <div class="airdrop-ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="airdrop-title">选择文件或照片发送到电脑</div>
+          <div class="airdrop-sub" id="uploadStatus">局域网原画直传 · 零压缩 · 免流量</div>
+        </label>
+
+        <div class="list-header">
+          <span>共享文件夹 (uploads)</span>
+          <button class="link-btn" id="btnRefreshFiles">刷新</button>
+        </div>
+        <ul class="file-list" id="fileList">
+          <li class="empty">暂无文件，将文件放入电脑 uploads 目录即可下载</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 4: 桌面弹幕 (Danmaku) -->
+    <section class="tab-panel" id="tab-fun">
+      <div class="glass-card sheet-card">
+        <div class="sheet-head">
+          <div class="sheet-title">
+            <span class="badge-dot purple"></span>
+            <span>桌面悬浮弹幕</span>
+          </div>
+          <span class="status-tag" id="danmakuBadge">检测中</span>
+        </div>
+        <p class="helper-text">发送的消息会从 Windows 屏幕顶部平滑飘过，自动鼠标穿透，不打断电脑操作。</p>
+
+        <div class="composer-bar inner">
+          <input type="text" id="danmakuInput" maxlength="60" placeholder="输入弹幕内容…" />
+          <button class="capsule-btn primary wide" id="btnSendDanmaku">发射</button>
+        </div>
+
+        <div class="swatch-row" id="colorPicker">
+          <button class="swatch active" data-color="#007AFF" style="background:#007AFF" title="Apple Blue"></button>
+          <button class="swatch" data-color="#30D158" style="background:#30D158" title="Green"></button>
+          <button class="swatch" data-color="#FF375F" style="background:#FF375F" title="Pink"></button>
+          <button class="swatch" data-color="#FF9F0A" style="background:#FF9F0A" title="Orange"></button>
+          <button class="swatch" data-color="#BF5AF2" style="background:#BF5AF2" title="Purple"></button>
+          <button class="swatch light-ring" data-color="#FFFFFF" style="background:#FFFFFF" title="White"></button>
+        </div>
+
+        <div class="list-header"><span>快捷弹幕</span></div>
+        <div class="preset-chips" id="presetChips">
+          <button class="chip">别摸鱼了快去学习！</button>
+          <button class="chip">DDL 正在逼近</button>
+          <button class="chip">写代码辛苦了，喝口水</button>
+          <button class="chip">666666666</button>
+          <button class="chip">兄弟上号开黑吗？</button>
+          <button class="chip">注意查寝预警</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 悬浮毛玻璃底部标签栏 (iOS Floating Tab Bar) -->
+  <div class="tabbar-wrap">
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="tab-deck">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="2"/>
+          <rect x="14" y="3" width="7" height="7" rx="2"/>
+          <rect x="3" y="14" width="7" height="7" rx="2"/>
+          <rect x="14" y="14" width="7" height="7" rx="2"/>
+        </svg>
+        <span>控制</span>
+      </button>
+      <button class="nav-item" data-tab="tab-pad">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3"/>
+          <line x1="9" y1="16" x2="15" y2="16"/>
+        </svg>
+        <span>触控板</span>
+      </button>
+      <button class="nav-item" data-tab="tab-drop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12"/>
+          <polyline points="7 8 12 3 17 8"/>
+          <path d="M4 15v2a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-2"/>
+        </svg>
+        <span>快传</span>
+      </button>
+      <button class="nav-item" data-tab="tab-fun">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+        <span>弹幕</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Apple 风格配对码弹窗 -->
+  <div class="modal hidden" id="pinModal">
+    <div class="modal-card">
+      <div class="modal-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="3"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h3>输入配对码</h3>
+      <p class="helper-text">请查看 Windows 托盘或配对页上的 4 位数字配对码</p>
+      <input type="text" inputmode="numeric" id="pinInput" maxlength="12" placeholder="4 位配对码" />
+      <button class="primary-block-btn" id="btnSavePin">连接电脑</button>
+    </div>
+  </div>
+
+  <!-- 灵动岛风格顶部轻提示 -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/app.js?v=30"></script>
+</body>
+</html>

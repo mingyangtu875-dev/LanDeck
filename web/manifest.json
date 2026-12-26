@@ -1,0 +1,18 @@
+{
+  "name": "LanDeck",
+  "short_name": "LanDeck",
+  "description": "Apple-style wireless control center, trackpad, AirDrop-like file transfer & desktop danmaku for Windows",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#F2F2F7",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
