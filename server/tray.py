@@ -129,6 +129,7 @@ class LanDeckTray:
         port: int,
         get_pin: Callable[[], str],
         upload_dir: Path,
+        upload_dir_display: str = "Downloads\\LanDeck",
         config_path: Path,
         get_update_cfg: Callable[[], dict | None],
         get_autostart: Callable[[], bool],
@@ -142,6 +143,7 @@ class LanDeckTray:
         self.port = port
         self.get_pin = get_pin
         self.upload_dir = upload_dir
+        self.upload_dir_display = upload_dir_display
         self.config_path = config_path
         self.get_update_cfg = get_update_cfg
         self.get_autostart = get_autostart
@@ -149,6 +151,10 @@ class LanDeckTray:
         self.on_reset_pin = on_reset_pin
         self.on_quit = on_quit
         self._icon: pystray.Icon | None = None
+
+    def notify(self, msg: str, title: str = "LanDeck") -> None:
+        """对外暴露的线程安全托盘气泡提醒入口（供收到新文件等事件调用）。"""
+        self._notify(msg, title)
 
     def _notify(self, msg: str, title: str = "LanDeck") -> None:
         if self._icon:
@@ -180,12 +186,13 @@ class LanDeckTray:
         """在独立线程弹出 Windows 原生二次确认框，避免阻塞系统托盘消息循环。"""
         def _confirm_and_reset() -> None:
             if sys.platform == "win32":
-                # MB_YESNO (0x04) | MB_ICONQUESTION (0x20) | MB_TOPMOST (0x40000)
+                # MB_YESNO (0x04) | MB_ICONWARNING (0x30) | MB_TOPMOST (0x40000)
                 rc = ctypes.windll.user32.MessageBoxW(
                     0,
-                    "确定要重置配对码吗？\n\n重置后会生成新的 4 位固定配对码，并清空全部已信任设备，手机需重新配对一次。",
-                    "LanDeck · 重置配对码",
-                    0x04 | 0x20 | 0x40000,
+                    "确定要一键踢出所有设备并重置密钥吗？\n\n"
+                    "将立即断开所有在线手机连接、清空全部已信任设备与访客授权，并生成新的 4 位固定配对码。",
+                    "LanDeck · 一键全踢并重置密钥",
+                    0x04 | 0x30 | 0x40000,
                 )
                 if rc != 6:  # IDYES = 6
                     return
@@ -196,7 +203,7 @@ class LanDeckTray:
                     self._icon.update_menu()
                 except Exception:
                     pass
-            self._notify(f"已重置配对码为 {new_pin}，所有旧设备授权已清空", "LanDeck 安全提示")
+            self._notify(f"已踢出全部设备，新配对码为 {new_pin}", "LanDeck 安全提示")
 
         threading.Thread(target=_confirm_and_reset, daemon=True).start()
 
@@ -248,12 +255,12 @@ class LanDeckTray:
             pystray.MenuItem("打开扫码配对页", self._open_pair, default=True),
             pystray.MenuItem("复制手机直连链接", self._copy_link),
             pystray.MenuItem("开机静默自启", self._toggle_autostart, checked=lambda item: self.get_autostart()),
-            pystray.MenuItem("重置配对码…", self._reset_pin),
+            pystray.MenuItem("一键踢出所有设备并重置密钥…", self._reset_pin),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("一键放行防火墙（无需关闭防火墙）", self._allow_firewall),
             pystray.MenuItem("检查在线更新", self._check_update),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("打开快传目录 (uploads)", self._open_uploads),
+            pystray.MenuItem(f"打开快传目录 ({self.upload_dir_display})", self._open_uploads),
             pystray.MenuItem("编辑按键配置 (config.json)", self._edit_config),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("退出 LanDeck", self._quit),

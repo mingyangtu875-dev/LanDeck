@@ -268,6 +268,26 @@ if IS_WINDOWS:
         )
         _send_inputs([inp])
 
+    def mouse_down(button: str = "left") -> None:
+        """按下指定鼠标按键并保持（用于拖窗口、拖进度条、框选文字）。"""
+        flag_map = {
+            "left": MOUSEEVENTF_LEFTDOWN,
+            "right": MOUSEEVENTF_RIGHTDOWN,
+            "middle": MOUSEEVENTF_MIDDLEDOWN,
+        }
+        down_flag = flag_map.get(button, MOUSEEVENTF_LEFTDOWN)
+        _send_inputs([INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(0, 0, 0, down_flag, 0, 0))])
+
+    def mouse_up(button: str = "left") -> None:
+        """释放指定鼠标按键（WebSocket 断开或异常退出时后端自动兜底调用，防止左键卡死）。"""
+        flag_map = {
+            "left": MOUSEEVENTF_LEFTUP,
+            "right": MOUSEEVENTF_RIGHTUP,
+            "middle": MOUSEEVENTF_MIDDLEUP,
+        }
+        up_flag = flag_map.get(button, MOUSEEVENTF_LEFTUP)
+        _send_inputs([INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(0, 0, 0, up_flag, 0, 0))])
+
     def mouse_click(button: str = "left") -> None:
         """模拟一次完整的鼠标按下+抬起（支持 left / right / middle）。"""
         flag_map = {
@@ -403,16 +423,60 @@ if IS_WINDOWS:
         finally:
             user32.CloseClipboard()
 
-    def get_active_window_title() -> str:
+    def get_active_window_info() -> tuple[str, int]:
+        """获取当前前台窗口标题与所属进程 PID（用于灵动岛精准识别应用场景）。"""
         hwnd = user32.GetForegroundWindow()
         if not hwnd:
-            return ""
+            return "", 0
+        pid = wintypes.DWORD(0)
+        try:
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        except Exception:
+            pass
         length = user32.GetWindowTextLengthW(hwnd)
-        if length <= 0:
-            return ""
-        buf = ctypes.create_unicode_buffer(length + 1)
-        user32.GetWindowTextW(hwnd, buf, length + 1)
-        return buf.value.strip()
+        title = ""
+        if length > 0:
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            title = buf.value.strip()
+        return title, int(pid.value)
+
+    def get_active_window_title() -> str:
+        return get_active_window_info()[0]
+
+    def prompt_device_approval(
+        device_name: str,
+        client_ip: str,
+        *,
+        role: str = "owner",
+        timeout_ms: int = 30000,
+    ) -> bool:
+        """弹出置顶 Windows 原生确认框让用户审批新设备连接，超时 30 秒自动拒绝关闭。"""
+        role_label = "访客（仅弹幕与快传）" if role == "guest" else "主人（完全控制）"
+        text = (
+            f'设备 "{device_name}" ({client_ip}) 申请连接到你的电脑。\n'
+            f"申请权限：{role_label}\n\n"
+            "是否允许？（30 秒内未确认将自动拒绝）"
+        )
+        caption = "LanDeck · 新设备连接确认"
+        # MB_YESNO (0x04) | MB_ICONQUESTION (0x20) | MB_SETFOREGROUND (0x10000) | MB_TOPMOST (0x40000)
+        flags = 0x04 | 0x20 | 0x10000 | 0x40000
+        try:
+            msgbox_timeout = user32.MessageBoxTimeoutW
+            msgbox_timeout.argtypes = [
+                wintypes.HWND,
+                wintypes.LPCWSTR,
+                wintypes.LPCWSTR,
+                wintypes.UINT,
+                wintypes.WORD,
+                wintypes.DWORD,
+            ]
+            msgbox_timeout.restype = ctypes.c_int
+            rc = msgbox_timeout(0, text, caption, flags, 0, int(timeout_ms))
+            return rc == 6  # IDYES = 6; IDNO = 7; IDTIMEOUT = 32000
+        except Exception:
+            rc = user32.MessageBoxW(0, text, caption, flags)
+            return rc == 6
 
     def _extract_file_icon_png(file_path: str, out_size: int = 48) -> bytes | None:
         """从 Windows .exe / .lnk 文件中通过 SHGetFileInfoW + GetDIBits 提取透明 PNG 图标。"""
@@ -492,6 +556,12 @@ else:
     def move_mouse(dx: int, dy: int) -> None:
         pass
 
+    def mouse_down(button: str = "left") -> None:
+        pass
+
+    def mouse_up(button: str = "left") -> None:
+        pass
+
     def mouse_click(button: str = "left") -> None:
         pass
 
@@ -519,8 +589,20 @@ else:
     def set_clipboard(text: str) -> None:
         pass
 
+    def get_active_window_info() -> tuple[str, int]:
+        return "Non-Windows Host", 0
+
     def get_active_window_title() -> str:
         return "Non-Windows Host"
+
+    def prompt_device_approval(
+        device_name: str,
+        client_ip: str,
+        *,
+        role: str = "owner",
+        timeout_ms: int = 30000,
+    ) -> bool:
+        return True
 
     def _extract_file_icon_png(file_path: str, out_size: int = 48) -> bytes | None:
         return None
@@ -532,8 +614,17 @@ def open_url(url: str) -> None:
     webbrowser.open(url)
 
 
-def open_folder(path: str) -> None:
-    if IS_WINDOWS and os.path.isdir(path):
+def open_folder(path: str, select_file: str | None = None) -> None:
+    """打开电脑目录；若指定了有效文件路径则调用 explorer /select 高亮定位该文件。"""
+    if not IS_WINDOWS:
+        return
+    if select_file and os.path.isfile(select_file):
+        try:
+            subprocess.Popen(["explorer", f"/select,{os.path.normpath(select_file)}"])
+            return
+        except Exception:
+            pass
+    if os.path.isdir(path):
         os.startfile(path)
 
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
-  "download_url": "https://github.com/mingyangtu875-dev/LanDeck/releases/download/v1.1.1/LanDeck-v1.1.1.exe",
-  "notes": "v1.1.1：极简主屏与子页面收纳（32 项高频网站/应用/系统操作）、本机真实应用图标与离线品牌图标、6 套 Apple 物理动效、键盘 Backspace/Enter 与 iOS 配对框修复"
+  "version": "1.2.0",
+  "download_url": "https://github.com/mingyangtu875-dev/LanDeck/releases/download/v1.2.0/LanDeck-v1.2.0.exe",
+  "notes": "v1.2.0：活体电脑灵动岛（Windows SMTC 全局媒体与专辑封面、WASAPI 真音量与麦克风占用一键闭麦、高速下载网速卫星岛、零锁剪贴板自动推送、实验性电脑通知穿透）、真·音量/亮度无级滑条抽屉、电源管理与定时关机倒计时岛、Tailscale/ZeroTier 校园网穿透组网原生适配"
 }

@@ -8,12 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" id="metaStatusBar" />
   <meta name="apple-mobile-web-app-title" content="LanDeck" />
-  <link rel="manifest" href="/manifest.json" />
+  <meta name="landeck-build" content="__ASSET_HASH__" />
+  <link rel="manifest" href="/manifest.json?v=__ASSET_HASH__" />
   <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
   <title>LanDeck</title>
-  <link rel="stylesheet" href="/static/style.css?v=111" />
+  <link rel="stylesheet" href="/static/style.css?v=__ASSET_HASH__" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -24,18 +25,96 @@
       <div class="main-stack" id="mainStack">
         <main class="root-pages" id="rootPages">
 
-          <!-- ==================== TAB 1: 控制（极简纯净） ==================== -->
+          <!-- ==================== TAB 1: 控制（iPhone 级居中灵动岛 + 丰富状态栏 + 120Hz 触控板） ==================== -->
           <section class="page active" id="page-control" aria-label="Control">
-            <!-- 极简一行顶栏：三态状态点 + 设备名 | 唯一键盘按钮 -->
-            <header class="status-header">
-              <button class="status-trigger fx-btn" id="btnConnDetail" type="button">
-                <span class="status-dot connecting" id="statusDot"></span>
-                <span class="status-title" id="headerStatusTitle">LanDeck · 连接中</span>
+            <!-- 顶栏：左侧主机与实时指标 | 中央真正的 iPhone 纯黑灵动岛 | 右侧电量/内存 + 键盘 -->
+            <header class="status-header" id="controlHeader">
+              <!-- 左侧丰富状态栏（展开大岛时柔和虚化隐退） -->
+              <button class="sb-side sb-left" id="btnStatusLeft" type="button" aria-label="Connection details">
+                <div class="sb-host-row">
+                  <span class="sb-dot connecting" id="statusDot"></span>
+                  <span class="sb-host" id="sbHostName">LanDeck</span>
+                </div>
+                <div class="sb-sub mono" id="sbLeftMetric">CPU --%</div>
               </button>
 
-              <button class="kb-icon-btn fx-btn" id="btnOpenKeyboard" type="button" aria-label="Keyboard">
-                <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10"/></svg>
-              </button>
+              <!-- 中央绝对居中灵动岛锚点（活体单药丸 + 最多 2 颗活动卫星岛 + P1 接力横条 + 580ms 弹性展开大岛） -->
+              <div class="di-anchor" id="diAnchor">
+                <div class="di-row" id="diRow">
+                  <div class="di-shell state-compact scene-desktop" id="dynamicIsland" role="button" tabindex="0" aria-expanded="false">
+                    <!-- 内部层 1：常态紧凑药丸（SMTC 专辑封面 / 前台场景动态变形） -->
+                    <div class="di-layer di-layer-compact" id="diLayerCompact">
+                      <div class="di-c-left">
+                        <span class="di-app-badge" id="diCompactIcon"></span>
+                        <span class="di-c-label" id="diCompactLabel">LanDeck</span>
+                      </div>
+                      <div class="di-c-right" id="diCompactRight"></div>
+                    </div>
+
+                    <!-- 内部层 2：P0 操作反馈 / 充电 / 文件到达瞬态条 -->
+                    <div class="di-layer di-layer-toast" id="diLayerToast">
+                      <span class="di-toast-badge" id="diToastBadge">✓</span>
+                      <span class="di-toast-txt" id="diToastTxt">已执行</span>
+                    </div>
+
+                    <!-- 内部层 2B：P1 实时推送横条（电脑剪贴板接力 / 实验性系统通知穿透，仅 owner 可见） -->
+                    <div class="di-layer di-layer-banner" id="diLayerBanner">
+                      <div class="di-bn-icon" id="diBannerIcon"></div>
+                      <div class="di-bn-text">
+                        <div class="di-bn-k" id="diBannerK">电脑刚复制了内容</div>
+                        <div class="di-bn-v" id="diBannerV">--</div>
+                      </div>
+                      <button class="di-bn-act hidden" id="btnDiBannerAct" type="button" data-i18n="fCopyPhone">复制到手机</button>
+                    </div>
+
+                    <!-- 内部层 3：展开大岛（SMTC 音乐卡 / 倒计时 / 麦克风一键闭麦 / 系统 3 格 / 电源入口） -->
+                    <div class="di-layer di-layer-expanded" id="diLayerExpanded">
+                      <div class="di-exp-head" id="diExpHead">
+                        <div class="di-exp-brand">
+                          <span class="di-exp-icon" id="diExpIcon"></span>
+                          <div class="di-exp-titles">
+                            <div class="di-exp-title" id="diExpTitle">Windows</div>
+                            <div class="di-exp-sub" id="diExpSub">桌面</div>
+                          </div>
+                        </div>
+                        <span class="di-exp-pill" id="diExpBadge">在线</span>
+                      </div>
+
+                      <!-- 场景与原生事件动态主体区（SMTC 媒体卡 + 倒计时/闭麦提醒 + 3 格指标） -->
+                      <div class="di-exp-body" id="diExpBody"></div>
+
+                      <div class="di-exp-foot">
+                        <button class="di-exp-power" id="btnIslandPower" type="button">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 2v8"/><path d="M17.66 6.34a8 8 0 1 1-11.32 0"/></svg>
+                          <span data-i18n="powerTitle">电源管理</span>
+                        </button>
+                        <button class="di-exp-detail" id="btnIslandConnDetail" type="button" data-i18n="islandDetail">连接详情 ›</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 多任务活动卫星岛 1 & 2（按优先级展示：定时关机倒计时 > 麦克风橙点 > SMTC 声波 > 高速下载网速 > 文件脉冲） -->
+                  <button class="di-satellite sat-hidden" id="diSat1" type="button" aria-label="Primary satellite">
+                    <span class="di-sat-inner" id="diSat1Inner"></span>
+                  </button>
+                  <button class="di-satellite sat-hidden" id="diSat2" type="button" aria-label="Secondary satellite">
+                    <span class="di-sat-inner" id="diSat2Inner"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 右侧丰富状态栏：iPhone 风格电池/内存徽章 + 独立键盘按钮 -->
+              <div class="sb-side sb-right">
+                <div class="sb-power" id="sbPowerBadge" title="PC Battery / RAM">
+                  <span class="sb-bat-pct mono" id="sbPowerText">--%</span>
+                  <span class="sb-bat-shell" id="sbBatShell" aria-hidden="true">
+                    <span class="sb-bat-fill" id="sbBatFill"></span>
+                  </span>
+                </div>
+                <button class="kb-icon-btn fx-btn" id="btnOpenKeyboard" type="button" aria-label="Keyboard">
+                  <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10"/></svg>
+                </button>
+              </div>
             </header>
 
             <!-- 断联横幅（仅断线时显示） -->
@@ -44,13 +123,13 @@
               <button class="offline-retry fx-btn" id="btnOfflineRetry" type="button" data-i18n="retryNow">立即重连</button>
             </div>
 
-            <!-- 纯净大触控板（占可用屏高 ~68–70%，零 backdrop-filter，ProMotion 120Hz） -->
+            <!-- 纯净大触控板（零 backdrop-filter，ProMotion 120Hz，支持双指平滑滚动与按住拖拽） -->
             <div class="pad-stage">
               <div class="trackpad" id="trackpad" role="application" aria-label="Trackpad">
-                <span class="tp-hint" id="tpHint" data-i18n="tpHint">单指移动 · 轻点左键 · 双指滚动</span>
+                <span class="tp-hint" id="tpHint" data-i18n="tpHint">单指移动 · 双指滚动 · 双击按住拖</span>
               </div>
 
-              <!-- 右侧极细单指滚轮轨（26px 隐形克制，触摸高亮） -->
+              <!-- 右侧极细单指滚轮轨 -->
               <div class="scroll-rail" id="scrollRail" aria-label="Scroll rail">
                 <div class="rail-ticks" aria-hidden="true">
                   <span></span>
@@ -60,8 +139,8 @@
               </div>
             </div>
 
-            <!-- 唯一 1 排连体 4 键：左键 | 播放/暂停 | 音量抽屉 | 右键 -->
-            <div class="joined-bar control-bar">
+            <!-- 唯一 1 排连体 4 键：左键（长按拖） | 播放/暂停 | 音量抽屉 | 右键 -->
+            <div class="joined-bar control-bar" id="controlBar">
               <button class="joined-btn fx-btn" id="btnLeftClick" type="button" data-i18n="mLeft">左键</button>
               <button class="joined-btn fx-btn accent-text" data-quick="play_pause" type="button" aria-label="Play / Pause">
                 <svg class="ic" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
@@ -79,7 +158,7 @@
               <h1 class="page-title" data-i18n="sTitle">快捷</h1>
             </div>
 
-            <!-- 顶部：2 个 0.5 秒救命直达键（不进子页，严禁二次确认） -->
+            <!-- 顶部：2 个 0.5 秒救命直达键 -->
             <div class="rescue-grid">
               <button class="surf rescue-btn boss-btn fx-btn" data-btn-id="boss_key" data-show-check="1" type="button">
                 <svg class="ic" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -91,7 +170,7 @@
               </button>
             </div>
 
-            <!-- 中部：3 大子页面分组列表卡片（点击右推进入子页面） -->
+            <!-- 中部：3 大子页面分组列表卡片 -->
             <div class="surf hub-list">
               <button class="hub-row fx-btn" data-open-sub="websites" type="button">
                 <div class="hub-left">
@@ -143,18 +222,26 @@
             </div>
           </section>
 
-          <!-- ==================== TAB 3: 文件（极致紧凑三区） ==================== -->
+          <!-- ==================== TAB 3: 文件（Downloads\LanDeck + 高亮定位） ==================== -->
           <section class="page scrollable" id="page-files" aria-label="Files">
-            <div class="page-head">
+            <div class="page-head file-head-row">
               <h1 class="page-title" data-i18n="fTitle">文件</h1>
+              <div class="guest-pill-inline hidden" id="guestFilePill">
+                <span class="island-dot online"></span>
+                <span id="guestFileHost">LanDeck</span>
+                <span class="guest-tag" data-i18n="guestBadge">访客模式</span>
+              </div>
             </div>
 
-            <!-- 1. 发送文件到电脑 -->
+            <!-- 1. 发送文件到电脑（清晰显示保存路径） -->
             <label class="surf transfer-card fx-btn" for="fileInput">
               <input type="file" id="fileInput" multiple hidden />
               <div class="transfer-meta">
                 <div class="card-title" data-i18n="fSend">发送文件到电脑</div>
                 <div class="card-sub" id="uploadStatus" data-i18n="fSendSub">原画直传 · 局域网零压缩</div>
+                <div class="save-path-pill" id="fileSavePathHint">
+                  <span data-i18n="fSaveTo">保存到电脑：</span><span class="mono" id="fileSaveDirVal">Downloads\LanDeck</span>
+                </div>
               </div>
               <span class="upload-ic-wrap">
                 <svg class="ic accent-text" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
@@ -166,15 +253,15 @@
               <div class="section-row">
                 <span class="section-label" data-i18n="fDir">电脑共享文件</span>
                 <div class="section-actions">
-                  <button class="text-btn fx-btn" id="btnOpenUploads" type="button" data-i18n="fOpenDir">打开目录</button>
+                  <button class="text-btn fx-btn owner-only" id="btnOpenUploads" type="button" data-i18n="fOpenDir">打开电脑目录</button>
                   <button class="text-btn accent-text fx-btn" id="btnRefreshFiles" type="button" data-i18n="fRef">刷新</button>
                 </div>
               </div>
               <div class="surf file-list-card" id="fileList"></div>
             </div>
 
-            <!-- 3. 通用剪贴板（默认单行紧凑，聚焦自动展开） -->
-            <div class="surf clip-card">
+            <!-- 3. 通用剪贴板（仅主人模式可见） -->
+            <div class="surf clip-card owner-only" id="clipCard">
               <div class="clip-head">
                 <span class="card-title" data-i18n="fClip">通用剪贴板</span>
                 <div class="clip-quick-acts">
@@ -190,7 +277,7 @@
             </div>
           </section>
 
-          <!-- ==================== TAB 4: 设置（精简 3 组） ==================== -->
+          <!-- ==================== TAB 4: 设置（精简 3 组 + 触控板新开关） ==================== -->
           <section class="page scrollable" id="page-settings" aria-label="Settings">
             <div class="page-head">
               <h1 class="page-title" data-i18n="stTitle">设置</h1>
@@ -212,6 +299,10 @@
                   <span class="accent-text" data-i18n="stReconnect">重新连接</span>
                   <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
+                <button class="group-row clickable fx-btn" id="btnSetRefreshUI" type="button">
+                  <span data-i18n="stRefreshUI">刷新到最新界面</span>
+                  <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
                 <button class="group-row clickable fx-btn" id="btnSetManualPin" type="button">
                   <span data-i18n="stManualPin">手动输入配对码</span>
                   <svg class="ic-xs muted-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -226,7 +317,7 @@
               </div>
             </div>
 
-            <!-- 分组 2：触控板 -->
+            <!-- 分组 2：触控板与交互 -->
             <div class="section-block">
               <div class="section-label" data-i18n="stSecPad">触控板</div>
               <div class="surf group-list">
@@ -250,9 +341,29 @@
                   <input class="range-input" type="range" id="scrollSlider" min="0.5" max="2.5" step="0.1" value="1.2" />
                 </div>
 
+                <button class="group-row clickable fx-btn" id="btnToggleNaturalScroll" type="button">
+                  <span data-i18n="stScrollDir">滚动方向</span>
+                  <span class="row-val accent-text" id="setNaturalScrollVal">自然滚动</span>
+                </button>
+
+                <button class="group-row clickable fx-btn" id="btnToggleButtonsTop" type="button">
+                  <span data-i18n="stBtnPos">按键栏位置</span>
+                  <span class="row-val accent-text" id="setBtnPosVal">底部（默认）</span>
+                </button>
+
                 <button class="group-row clickable fx-btn" id="btnToggleRail" type="button">
                   <span data-i18n="stRail">右侧单指滚轮条</span>
                   <span class="row-val accent-text" id="setRailVal">开启</span>
+                </button>
+
+                <button class="group-row clickable fx-btn" id="btnToggleIslandStyle" type="button">
+                  <span data-i18n="stIslandMode">顶部电脑灵动岛</span>
+                  <span class="row-val accent-text" id="setIslandModeVal">多岛并存</span>
+                </button>
+
+                <button class="group-row clickable fx-btn" id="btnToggleAutoClip" type="button">
+                  <span data-i18n="stAutoClip">自动同步电脑剪贴板</span>
+                  <span class="row-val accent-text" id="setAutoClipVal">开启</span>
                 </button>
               </div>
             </div>
@@ -281,7 +392,7 @@
 
                 <div class="group-row">
                   <span data-i18n="stVer">版本号</span>
-                  <span class="row-val mono" id="setVerVal">v1.1.1</span>
+                  <span class="row-val mono" id="setVerVal">v1.2.0</span>
                 </div>
 
                 <a class="group-row clickable fx-btn" href="https://github.com/mingyangtu875-dev/LanDeck" target="_blank" rel="noopener">
@@ -299,6 +410,42 @@
               <div class="about-desc" data-i18n="aboutDesc">LanDeck · Local Network Companion</div>
             </footer>
           </section>
+
+          <!-- ==================== 访客专属页：桌面弹幕（角色为 guest 时启用） ==================== -->
+          <section class="page scrollable" id="page-guest-danmaku" aria-label="Guest Danmaku">
+            <header class="status-header">
+              <div class="island-base guest-island-pill">
+                <span class="island-dot online" id="guestStatusDot"></span>
+                <span class="island-host" id="guestHostName">LanDeck</span>
+                <span class="guest-island-badge" data-i18n="guestBadge">访客模式</span>
+              </div>
+            </header>
+
+            <div class="page-head" style="padding-top:2px">
+              <h1 class="page-title" data-i18n="sDm">桌面弹幕</h1>
+              <p class="guest-subtitle" data-i18n="guestDesc">当前为访客权限：仅支持发弹幕和传文件，无法操控电脑键鼠</p>
+            </div>
+
+            <div class="surf guest-dm-card">
+              <div class="dm-preview">
+                <span class="dm-preview-label" data-i18n="dmPreviewTag">桌面预览</span>
+                <span class="dm-preview-text" id="guestDmPreviewText">LanDeck</span>
+              </div>
+              <div class="dm-compose">
+                <input class="field-input" type="text" id="guestDanmakuInput" maxlength="60" placeholder="输入弹幕内容…" />
+                <button class="primary-btn fx-btn" id="btnGuestSendDanmaku" type="button" data-i18n="dmFire">发射</button>
+              </div>
+              <div class="swatch-row" id="guestColorPicker">
+                <button class="swatch active" data-color="#2878E5" style="background:#2878E5" type="button" aria-label="Blue"></button>
+                <button class="swatch" data-color="#28B463" style="background:#28B463" type="button" aria-label="Green"></button>
+                <button class="swatch" data-color="#E53935" style="background:#E53935" type="button" aria-label="Red"></button>
+                <button class="swatch" data-color="#E67E22" style="background:#E67E22" type="button" aria-label="Orange"></button>
+                <button class="swatch" data-color="#8E5AF7" style="background:#8E5AF7" type="button" aria-label="Purple"></button>
+                <button class="swatch white-sw" data-color="#FFFFFF" style="background:#FFFFFF" type="button" aria-label="White"></button>
+              </div>
+              <div class="preset-chips" id="guestPresetChips"></div>
+            </div>
+          </section>
         </main>
 
         <!-- ==================== iOS 原生右推子页面容器 ==================== -->
@@ -315,26 +462,32 @@
         </aside>
       </div>
 
-      <!-- ==================== 固定底部四栏导航（含平滑滑行胶囊指示器） ==================== -->
-      <nav class="bottom-nav" aria-label="Main navigation">
-        <div class="nav-indicator" id="navPill" aria-hidden="true"></div>
-        <button class="nav-item active" data-tab-idx="0" data-target="page-control" type="button">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
-          <span data-i18n="nControl">控制</span>
-        </button>
-        <button class="nav-item" data-tab-idx="1" data-target="page-shortcuts" type="button">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span data-i18n="nShort">快捷</span>
-        </button>
-        <button class="nav-item" data-tab-idx="2" data-target="page-files" type="button">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
-          <span data-i18n="nFile">文件</span>
-        </button>
-        <button class="nav-item" data-tab-idx="3" data-target="page-settings" type="button">
-          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-          <span data-i18n="nSet">设置</span>
-        </button>
-      </nav>
+      <!-- ==================== 底部悬浮胶囊导航（微光学玻璃高光点缀） ==================== -->
+      <div class="bottom-nav-wrap">
+        <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
+          <div class="nav-indicator" id="navPill" aria-hidden="true"></div>
+          <button class="nav-item active" data-tab-idx="0" data-role-tab="owner" data-target="page-control" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+            <span data-i18n="nControl">控制</span>
+          </button>
+          <button class="nav-item" data-tab-idx="1" data-role-tab="owner" data-target="page-shortcuts" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span data-i18n="nShort">快捷</span>
+          </button>
+          <button class="nav-item hidden" data-tab-idx="4" data-role-tab="guest" data-target="page-guest-danmaku" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span data-i18n="nGuestDm">弹幕</span>
+          </button>
+          <button class="nav-item" data-tab-idx="2" data-role-tab="both" data-target="page-files" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <span data-i18n="nFile" id="navFileLabel">文件</span>
+          </button>
+          <button class="nav-item" data-tab-idx="3" data-role-tab="owner" data-target="page-settings" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            <span data-i18n="nSet">设置</span>
+          </button>
+        </nav>
+      </div>
     </div>
 
     <!-- ==================== 弹簧抽屉 1：隔空输入键盘 ==================== -->
@@ -360,22 +513,121 @@
       </div>
     </div>
 
-    <!-- ==================== 弹簧抽屉 2：音量与切歌 ==================== -->
+    <!-- ==================== 弹簧抽屉 2：真·音量与亮度（WASAPI + WMI 条件滑条 + SMTC 切歌） ==================== -->
     <div class="sheet-backdrop closed" id="drawerVolume">
       <div class="sheet-panel">
         <div class="sheet-handle"></div>
         <div class="sheet-header">
-          <span class="sheet-title" data-i18n="volTitle">音量与切歌</span>
+          <span class="sheet-title" data-i18n="volBrightTitle">音量与亮度</span>
           <button class="sheet-done fx-btn" data-close-drawer="drawerVolume" type="button" data-i18n="done">完成</button>
         </div>
-        <div class="joined-bar vol-bar">
-          <button class="joined-btn fx-btn" data-quick="volume_down" type="button" data-i18n="volDown">音量 -</button>
-          <button class="joined-btn fx-btn" data-quick="volume_mute" type="button" data-i18n="volMute">静音</button>
-          <button class="joined-btn fx-btn accent-text" data-quick="volume_up" type="button" data-i18n="volUp">音量 +</button>
+
+        <div class="surf vb-card">
+          <!-- 系统主音量无级滑条 -->
+          <div class="vb-group">
+            <div class="vb-row-head">
+              <div class="vb-label-wrap">
+                <svg class="ic-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
+                <span data-i18n="sysVol">系统音量</span>
+              </div>
+              <div class="vb-head-right">
+                <span class="mono vb-pct" id="volPctVal">--%</span>
+                <button class="vb-mute-pill fx-btn" id="btnVolMuteToggle" type="button" data-i18n="volMute">静音</button>
+              </div>
+            </div>
+            <input class="range-input vb-range" type="range" id="volRange" min="0" max="100" step="1" value="50" />
+          </div>
+
+          <!-- 屏幕亮度无级滑条（仅当后端 WMI 探测支持时显示，台式机外接屏完全隐藏） -->
+          <div class="vb-group vb-divider hidden" id="brightnessGroup">
+            <div class="vb-row-head">
+              <div class="vb-label-wrap">
+                <svg class="ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <span data-i18n="sysBright">屏幕亮度</span>
+              </div>
+              <span class="mono vb-pct" id="brightPctVal">--%</span>
+            </div>
+            <input class="range-input vb-range" type="range" id="brightRange" min="0" max="100" step="1" value="70" />
+          </div>
         </div>
+
+        <div class="vb-media-meta hidden" id="volMediaMeta"></div>
+
         <div class="joined-bar track-bar">
-          <button class="joined-btn fx-btn" data-quick="prev" type="button" data-i18n="prevTrack">上一首</button>
-          <button class="joined-btn fx-btn" data-quick="next" type="button" data-i18n="nextTrack">下一首</button>
+          <button class="joined-btn fx-btn" data-media-ctrl="prev" type="button" data-i18n="prevTrack">上一首</button>
+          <button class="joined-btn fx-btn accent-text" data-media-ctrl="play_pause" type="button" data-i18n="diActPlay">播放/暂停</button>
+          <button class="joined-btn fx-btn" data-media-ctrl="next" type="button" data-i18n="nextTrack">下一首</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 弹簧抽屉 2B：电源管理与定时关机（仅 owner，二次确认防误触） ==================== -->
+    <div class="sheet-backdrop closed" id="drawerPower">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title" data-i18n="powerTitle">电源管理</span>
+          <button class="sheet-done fx-btn" data-close-drawer="drawerPower" type="button" data-i18n="done">完成</button>
+        </div>
+
+        <!-- 定时关机生效中的高对比倒计时卡 -->
+        <div class="power-countdown-card hidden" id="powerCountdownCard">
+          <div class="pw-cd-left">
+            <span class="pw-red-dot"></span>
+            <div>
+              <div class="pw-cd-title" data-i18n="pwScheduled">已设定定时关机</div>
+              <div class="pw-cd-sub mono" id="powerCountdownVal">29:59</div>
+            </div>
+          </div>
+          <button class="pw-cancel-btn fx-btn" id="btnCancelShutdown" type="button" data-i18n="pwCancel">取消定时</button>
+        </div>
+
+        <!-- 轻量即时操作：息屏 / 亮屏唤醒 / 锁屏 -->
+        <div class="pw-section">
+          <div class="pw-sec-label" data-i18n="pwSecQuick">屏幕与锁定（即时生效）</div>
+          <div class="pw-grid-3">
+            <button class="surf pw-tile fx-btn" data-power-act="screen_off" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+              <span data-i18n="pwScreenOff">息屏</span>
+            </button>
+            <button class="surf pw-tile fx-btn" data-power-act="screen_wake" type="button">
+              <svg class="ic accent-text" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+              <span data-i18n="pwScreenWake">亮屏唤醒</span>
+            </button>
+            <button class="surf pw-tile fx-btn" data-power-act="lock" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span data-i18n="pwLock">锁屏</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 定时关机快捷胶囊 -->
+        <div class="pw-section">
+          <div class="pw-sec-label" data-i18n="pwSecTimer">定时关机（灵动岛实时倒计时）</div>
+          <div class="pw-grid-3">
+            <button class="surf pw-timer-pill fx-btn" data-schedule-min="15" type="button" data-i18n="pwMin15">15 分钟</button>
+            <button class="surf pw-timer-pill fx-btn" data-schedule-min="30" type="button" data-i18n="pwMin30">30 分钟</button>
+            <button class="surf pw-timer-pill fx-btn" data-schedule-min="60" type="button" data-i18n="pwMin60">60 分钟</button>
+          </div>
+        </div>
+
+        <!-- 高危电源区（必须弹二次确认框防误触） -->
+        <div class="pw-section">
+          <div class="pw-sec-label" data-i18n="pwSecDanger">系统电源（需二次确认）</div>
+          <div class="pw-grid-3">
+            <button class="surf pw-tile fx-btn" data-power-confirm="sleep" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span data-i18n="pwSleep">睡眠</span>
+            </button>
+            <button class="surf pw-tile fx-btn" data-power-confirm="restart" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span data-i18n="pwRestart">重启</span>
+            </button>
+            <button class="surf pw-tile danger-tile fx-btn" data-power-confirm="shutdown" type="button">
+              <svg class="ic danger-text" viewBox="0 0 24 24"><path d="M12 2v8"/><path d="M17.66 6.34a8 8 0 1 1-11.32 0"/></svg>
+              <span data-i18n="pwShutdown">立即关机</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -455,7 +707,7 @@
       </div>
     </div>
 
-    <!-- ==================== 弹簧抽屉 6：已授权设备管理（含二次确认） ==================== -->
+    <!-- ==================== 弹簧抽屉 6：已授权设备管理 ==================== -->
     <div class="sheet-backdrop closed" id="drawerDevices">
       <div class="sheet-panel">
         <div class="sheet-handle"></div>
@@ -467,7 +719,7 @@
       </div>
     </div>
 
-    <!-- ==================== 轻量二次确认弹层（移除已授权设备） ==================== -->
+    <!-- ==================== 轻量二次确认弹层 ==================== -->
     <div class="confirm-mask hidden" id="confirmMask" role="dialog" aria-modal="true">
       <div class="confirm-card">
         <h3 class="confirm-title" id="confirmTitle">移除设备授权？</h3>
@@ -479,7 +731,7 @@
       </div>
     </div>
 
-    <!-- ==================== iOS 主屏冷启动：4 位配对盘（加固原生数字键盘唤起） ==================== -->
+    <!-- ==================== 4 位配对盘（支持电脑端确认等待态） ==================== -->
     <div class="pair-overlay hidden" id="pairOverlay" role="dialog" aria-modal="true">
       <div class="pair-panel">
         <img class="pair-logo" src="/static/icon.svg" alt="LanDeck" />
@@ -512,13 +764,13 @@
       </div>
     </div>
 
-    <!-- 灵动岛样式弹性 Toast -->
+    <!-- 非控制页降级使用的同风格黑色灵动岛 Toast -->
     <div class="island-toast" id="toast" role="status" aria-live="polite">
-      <span class="toast-check" aria-hidden="true">✓</span>
+      <span class="toast-check" id="toastCheck" aria-hidden="true">✓</span>
       <span id="toastTxt">已执行</span>
     </div>
   </div>
 
-  <script src="/static/app.js?v=111"></script>
+  <script src="/static/app.js?v=__ASSET_HASH__"></script>
 </body>
 </html>

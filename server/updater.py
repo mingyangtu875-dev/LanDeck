@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 
 # 国内免翻墙 GitHub 加速镜像（按可用性自动轮询回退）
 GITHUB_PROXIES = (

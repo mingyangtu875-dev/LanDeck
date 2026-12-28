@@ -195,13 +195,15 @@ def main() -> None:
             port=args.port,
             get_pin=lambda: server_main.SERVER_PIN,
             upload_dir=server_main.UPLOAD_DIR,
+            upload_dir_display=server_main.UPLOAD_DIR_DISPLAY,
             config_path=server_main.CONFIG_PATH,
             get_update_cfg=lambda: server_main.load_deck_config().get("update"),
             get_autostart=server_main.state_store.get_autostart,
             on_toggle_autostart=_toggle_autostart,
-            on_reset_pin=server_main.reset_pin_and_disconnect,
+            on_reset_pin=server_main.revoke_all_and_disconnect,
             on_quit=_shutdown,
         )
+        server_main.TRAY_NOTIFY_CALLBACK = tray.notify
         tray_ref.append(tray)
         tray.run()
     except KeyboardInterrupt:
